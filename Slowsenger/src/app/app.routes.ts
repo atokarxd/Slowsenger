@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './pages/auth/auth-guard';
+import { KEEP_ALIVE } from './core/routing/page-cache';
 
 export const routes: Routes = [
     {
@@ -17,11 +18,13 @@ export const routes: Routes = [
     {
         path: 'dashboard',
         canActivate: [authGuard],
+        data: { [KEEP_ALIVE]: true },
         loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard)
     },
     {
         path: 'calendar',
         canActivate: [authGuard],
+        data: { [KEEP_ALIVE]: true },
         loadComponent: () => import('./pages/calendar/calendar').then(m => m.Calendar)
     },
     /*{

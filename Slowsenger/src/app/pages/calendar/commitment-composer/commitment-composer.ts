@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterRenderEffect, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { DATE_LOCALE, dayKey } from '../../../core/commitments/commitment';
+import { DATE_LOCALE, dayKey, namesLine } from '../../../core/commitments/commitment';
 import { CommitmentService } from '../../../core/commitments/commitment.service';
 import { AppUserSummary } from '../../../core/supabase/supabase.types';
 import { DatePicker } from '../../../shared/date-picker/date-picker';
@@ -30,6 +30,9 @@ export function quickDays(now: Date = new Date()): { key: string; label: string 
  * Sets up a commitment invite from scratch and sends it into the chat as a card, one question at a
  * time: what should happen, who does it, by when. The last step shows the ticket as the partner will
  * get it. It stays a proposal until the person named accepts it.
+ *
+ * In a group several people can be named ("Everyone" is the other members, not the one inviting): each
+ * of them gets their own part, which they accept or reject themselves.
  */
 @Component({
   selector: 'app-commitment-composer',
@@ -69,6 +72,21 @@ export class CommitmentComposer {
   readonly error = signal<string | null>(null);
 
   readonly me = this.service.me;
+  /** Inviting into a group: several people can be named. */
+  readonly isGroup = computed(() => !!this.partner()?.members);
+  /** In a group: the ids of the people named. */
+  readonly picked = signal<ReadonlySet<string>>(new Set());
+  /** In a group, to pick from: the other members, then the one inviting. */
+  readonly groupPeople = computed(() => {
+    const me = this.me();
+    return [...(this.partner()?.members ?? []), ...(me ? [me] : [])];
+  });
+  /** "Everyone" is ticked when all the other members are. */
+  readonly everyonePicked = computed(() => {
+    const others = this.partner()?.members ?? [];
+    return others.length > 0 && others.every((person) => this.picked().has(person.id));
+  });
+  readonly pickedPeople = computed(() => this.groupPeople().filter((person) => this.picked().has(person.id)));
   readonly quickTimes = QUICK_TIMES;
   /** Counted from each opening, so a dialog opened after midnight offers the new day. */
   readonly days = computed(() => {
@@ -78,6 +96,7 @@ export class CommitmentComposer {
   readonly otherDayPicked = computed(() => !!this.date() && !this.days().some((day) => day.key === this.date()));
 
   readonly ownerName = computed(() => {
+    if (this.isGroup()) return this.pickedPeople().length ? 'each of them' : null;
     switch (this.ownerChoice()) {
       case 'me': return 'you';
       case 'partner': return this.partner()?.name ?? 'they';
@@ -99,8 +118,14 @@ export class CommitmentComposer {
   /** The ticket as the partner will get it (last step). */
   readonly preview = computed(() => {
     const date = this.date();
-    const owner = { me: this.me(), partner: this.partner(), none: null }[this.ownerChoice()];
-    const ownerLine = !owner ? 'Nobody named yet' : this.ownerChoice() === 'me' ? 'You do it' : `${owner.name} does it`;
+    const meId = this.me()?.id;
+    const owner = this.isGroup()
+      ? this.pickedPeople()[0] ?? null
+      : { me: this.me(), partner: this.partner(), none: null }[this.ownerChoice()];
+    const names = this.pickedPeople().map((person) => (person.id === meId ? 'You' : person.name.split(' ')[0]));
+    const ownerLine = this.isGroup()
+      ? names.length > 1 ? `${namesLine([...names.filter((n) => n === 'You'), ...names.filter((n) => n !== 'You')])} do it` : names[0] === 'You' ? 'You do it' : `${names[0]} does it`
+      : !owner ? 'Nobody named yet' : this.ownerChoice() === 'me' ? 'You do it' : `${owner.name} does it`;
     if (!date) return { month: 'Any', day: '–', weekday: 'No date', time: null, owner, ownerLine };
     const [year, month, day] = date.split('-').map(Number);
     const at = new Date(year, month - 1, day);
@@ -151,6 +176,10 @@ export class CommitmentComposer {
       this.error.set('Write down what it is about.');
       return;
     }
+    if (this.step() === 2 && this.isGroup() && !this.picked().size) {
+      this.error.set('Pick who does it.');
+      return;
+    }
     this.error.set(null);
     this.direction.set(1);
     this.step.update((step) => Math.min(3, step + 1) as Step);
@@ -180,6 +209,31 @@ export class CommitmentComposer {
     this.ownerChoice.set(choice);
     this.cancelAdvance();
     this.advanceTimer = setTimeout(() => this.next(), ADVANCE_DELAY_MS);
+  }
+
+  /** In a group: names someone, or takes them off again. */
+  togglePerson(id: string): void {
+    this.picked.update((picked) => {
+      const next = new Set(picked);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+    this.error.set(null);
+  }
+
+  /** In a group: all the other members (not the one inviting), or none of them again. */
+  toggleEveryone(): void {
+    const others = (this.partner()?.members ?? []).map((person) => person.id);
+    const all = this.everyonePicked();
+    this.picked.update((picked) => {
+      const next = new Set(picked);
+      for (const id of others) {
+        if (all) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+    this.error.set(null);
   }
 
   /** Arrow keys move along the people (a radio group); Enter goes on with the one picked. */
@@ -217,7 +271,14 @@ export class CommitmentComposer {
       this.error.set('Write down what it is about.');
       return;
     }
-    const owner = { me: this.me(), partner, none: null }[this.ownerChoice()];
+    const owner = this.isGroup() ? null : { me: this.me(), partner, none: null }[this.ownerChoice()];
+    const owners = this.isGroup() ? this.pickedPeople() : undefined;
+    if (owners && !owners.length) {
+      this.direction.set(-1);
+      this.step.set(2);
+      this.error.set('Pick who does it.');
+      return;
+    }
     const date = this.date();
     const time = date ? this.time() : '';
     const [year, month, day] = date.split('-').map(Number);
@@ -225,7 +286,7 @@ export class CommitmentComposer {
     const due = date ? new Date(year, month - 1, day, hours, minutes).toISOString() : null;
 
     this.saving.set(true);
-    this.service.invite({ title, owner, due, hasTime: !!date && !!time, partner }).subscribe({
+    this.service.invite({ title, owner, owners, due, hasTime: !!date && !!time, partner }).subscribe({
       next: () => this.close(),
       error: () => {
         this.saving.set(false);
@@ -245,6 +306,7 @@ export class CommitmentComposer {
     this.direction.set(1);
     this.title.set('');
     this.ownerChoice.set('partner');
+    this.picked.set(new Set());
     this.date.set('');
     this.time.set('');
     this.otherDay.setValue('', { emitEvent: false });

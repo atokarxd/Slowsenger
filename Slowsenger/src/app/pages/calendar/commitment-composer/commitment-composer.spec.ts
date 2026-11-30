@@ -238,6 +238,52 @@ describe('CommitmentComposer', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Could not send it');
     expect(button('Send invite').disabled).toBe(false);
   });
+
+  describe('in a group', () => {
+    const bela = makeUser('bela', 'Béla Nagy');
+    const team = { ...makeUser('g1', 'Team'), members: [anna, bela] };
+    const toWho = async () => {
+      fixture.componentRef.setInput('partner', team);
+      await open();
+      await write('Slides');
+      dialog()!.requestSubmit();
+      await stable();
+    };
+    const ticked = () => [...host.querySelectorAll('.owner[aria-checked="true"]')].map((b) => b.getAttribute('data-owner'));
+
+    it('names several people: everyone else at once, or one by one, and the one inviting too', async () => {
+      await toWho();
+      expect(question()).toBe('Who does it?');
+      expect([...host.querySelectorAll('.owner')].map((b) => b.querySelector('.owner-name')?.textContent)).toEqual(['Everyone', 'Anna Kovács', 'Béla Nagy', 'Me']);
+      (host.querySelector('[data-owner="everyone"]') as HTMLButtonElement).click();
+      await stable();
+      expect(ticked()).toEqual(['everyone', 'anna', 'bela']);
+      (host.querySelector('[data-owner="demo"]') as HTMLButtonElement).click();
+      (host.querySelector('[data-owner="anna"]') as HTMLButtonElement).click();
+      await stable();
+      expect(ticked()).toEqual(['bela', 'demo']);
+    });
+
+    it('needs someone named before it goes on, and sends one part for each', async () => {
+      await toWho();
+      dialog()!.requestSubmit();
+      await stable();
+      expect(host.querySelector('.error')?.textContent).toContain('Pick who does it.');
+      expect(question()).toBe('Who does it?');
+
+      (host.querySelector('[data-owner="anna"]') as HTMLButtonElement).click();
+      (host.querySelector('[data-owner="bela"]') as HTMLButtonElement).click();
+      await stable();
+      dialog()!.requestSubmit();
+      await stable();
+      expect(host.querySelector('.ticket-owner')?.textContent).toContain('Anna and Béla do it');
+      expect(host.querySelector('.note')?.textContent).toContain('their own part');
+      dialog()!.requestSubmit();
+      await stable();
+      expect(invite).toHaveBeenCalledWith(expect.objectContaining({ title: 'Slides', partner: team, owner: null, owners: [anna, bela] }));
+    });
+  });
+
 });
 
 describe('quickDays', () => {

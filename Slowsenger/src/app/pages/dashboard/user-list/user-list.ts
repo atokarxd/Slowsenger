@@ -11,6 +11,7 @@ import { DEFAULT_AVATAR } from '../../../core/default-avatar';
 import { Taskbar } from '../taskbar/taskbar';
 import { TaskbarNav } from '../../../shared/taskbar-nav/taskbar-nav';
 import { ProgressiveBlur } from '../../../shared/progressive-blur/progressive-blur';
+import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 import { GroupAvatar, memberNames } from '../../../shared/group-avatar/group-avatar';
 
 interface ChatListItem {
@@ -30,7 +31,7 @@ const REFRESH_DELAY_MS = 400;
 
 @Component({
   selector: 'app-user-list',
-  imports: [CommonModule, FormsModule, Taskbar, TaskbarNav, ProgressiveBlur, GroupAvatar],
+  imports: [CommonModule, FormsModule, Taskbar, TaskbarNav, ProgressiveBlur, GroupAvatar, PixelReveal],
   templateUrl: './user-list.html',
   styleUrl: './user-list.scss',
 })

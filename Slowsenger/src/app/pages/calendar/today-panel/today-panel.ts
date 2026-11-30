@@ -13,8 +13,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DATE_LOCALE, compareByDeadline, dayKey, effectiveStatus, groupByDay } from '../../../core/commitments/commitment';
+import { DATE_LOCALE, compareByDeadline, concernsMe, dayKey, effectiveStatus, groupByDay } from '../../../core/commitments/commitment';
 import { CommitmentService } from '../../../core/commitments/commitment.service';
+import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 import { CommitmentCard } from '../commitment-card/commitment-card';
 import { CommitmentSection } from '../commitment-section/commitment-section';
 import { CommitmentTimeline } from './commitment-timeline/commitment-timeline';
@@ -24,7 +25,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day:
 /** Today's commitments, sliding in from the right over the chat. */
 @Component({
   selector: 'app-today-panel',
-  imports: [RouterLink, CommitmentSection, CommitmentCard, CommitmentTimeline],
+  imports: [RouterLink, CommitmentSection, CommitmentCard, CommitmentTimeline, PixelReveal],
   templateUrl: './today-panel.html',
   styleUrl: './today-panel.scss',
   host: { '[class.is-open]': 'open()' },
@@ -38,7 +39,9 @@ export class TodayPanel {
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
   readonly isLoading = signal(false);
-  readonly commitments = this.commitmentService.commitments;
+  /** The signed-in user's own: of a group commitment, only the parts they do or asked for (concernsMe). */
+  readonly commitments = computed(() =>
+    this.commitmentService.commitments().filter((commitment) => concernsMe(commitment, this.commitmentService.myId())));
   private readonly now = signal(new Date());
 
   readonly dateLabel = computed(() => DATE_FORMAT.format(this.now()));

@@ -249,6 +249,12 @@
 
       animation: messagePopIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 
+      // The ones the conversation opened with: they fade in together while they sharpen
+      // (PixelReveal); the pop with its bounce is for a single new message
+      &.from-load {
+        animation: messageFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
       .timestamp-reveal {
         position: absolute;
         top: 50%;
@@ -852,6 +858,30 @@ app-today-button {
   100% { transform: none; filter: none; }
 }
 
+// The view going (the placeholders, another conversation) fades out over the one coming in its
+// place, so the chat never cuts from one to the other. Quickly, and fastest at the start: the two
+// differ in layout, and the new one coming in pixelated (PixelReveal) should not stay hidden under
+// it. Under the today button (z-index 10, later on the page) and the summary, over the new view's
+// header (9) and input (8).
+.chat-window.is-leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  animation: chatWindowOut 0.22s cubic-bezier(0, 0, 0.2, 1) forwards;
+}
+
+@keyframes chatWindowOut {
+  to { opacity: 0; }
+}
+
+@keyframes messageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @keyframes messagePopIn {
   0% {
     opacity: 0;
@@ -866,23 +896,30 @@ app-today-button {
 
 // --- SKELETON ---
 .skeleton-mode {
+  .skeleton-avatar, .skeleton-text-short, .skeleton-bubble, .skeleton-input {
+    @include m.pixelSkeleton();
+  }
+
   .skeleton-avatar {
     width: 42px;
     height: 42px;
-    @include m.skeletonEffect(50%);
+    border-radius: 50%;
   }
 
   .skeleton-text-short {
     width: 120px;
     height: 16px;
-    @include m.skeletonEffect();
+  }
+
+  // Placeholders stand still; the view before fades out over them
+  .chat-messages .message {
+    animation: none;
   }
 
   .skeleton-bubble {
     height: 40px;
     border-radius: 20px;
     margin-bottom: 8px;
-    @include m.skeletonEffect();
 
     &.short {
       width: 15%;
@@ -912,7 +949,7 @@ app-today-button {
     max-width: 800px;
     height: 50px;
     margin: 10px;
-    @include m.skeletonEffect(5rem);
+    border-radius: 5rem;
   }
 }
 

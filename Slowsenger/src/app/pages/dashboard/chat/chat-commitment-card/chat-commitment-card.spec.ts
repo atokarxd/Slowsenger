@@ -153,6 +153,45 @@ describe('ChatCommitmentCard', () => {
     await show(invite({ status: 'accepted' }), anna);
     expect(host.classList).toContain('is-live');
   });
+
+  describe('with several owners (a group)', () => {
+    const bela = makeUser('bela', 'Béla Nagy');
+    const part = (id: string, owner = anna, overrides: Partial<Commitment> = {}) =>
+      invite({ id, owner, groupId: 'g1', bundleId: 'c1', ...overrides });
+    const showParts = async (parts: Commitment[], viewer = demo) => {
+      me.set(viewer);
+      store.set(parts.map((p) => ({ ...p, ownedByMe: p.owner?.id === viewer.id })));
+      await fixture.whenStable();
+    };
+    const rows = () => [...host.querySelectorAll('.part')].map((p) => p.textContent!.replace(/\s+/g, ' ').trim());
+
+    it('lists every owner with where their part stands, for whoever asked', async () => {
+      await showParts([part('c1', anna), part('c2', bela, { status: 'accepted' })]);
+      expect(host.textContent).toContain('Anna and Béla do it');
+      expect(rows()).toEqual(['Anna Waiting', 'Béla Accepted']);
+      expect(host.querySelectorAll('.faces .avatar')).toHaveLength(2);
+      expect(buttons()).toEqual([]);
+      expect(host.textContent).toContain('Waiting for Anna to decide.');
+      // Still open while anyone has to decide
+      expect(host.getAttribute('data-status')).toBe('proposed');
+    });
+
+    it('gives an owner the buttons for their own part, whichever part the card was sent with', async () => {
+      await showParts([part('c1', anna), part('c2', bela)], bela);
+      expect(host.textContent).toContain('You and Anna do it');
+      expect(buttons()).toEqual(['Reject', 'Accept']);
+      (host.querySelectorAll('button')[1] as HTMLButtonElement).click();
+      expect(apply).toHaveBeenCalledWith('c2', { type: 'accept' });
+    });
+
+    it('counts the parts done once they are taken on, and folds when all are decided', async () => {
+      await showParts([part('c1', anna, { status: 'completed' }), part('c2', bela, { status: 'accepted' })]);
+      expect(host.querySelector('.progress')?.textContent).toBe('1/2 done');
+      expect(host.getAttribute('data-status')).toBe('accepted');
+      expect(host.classList).toContain('is-compact');
+    });
+  });
+
 });
 
 describe('relativeDay', () => {

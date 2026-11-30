@@ -7,7 +7,7 @@ import { CommitmentAction } from './lifecycle';
 // they become the app's Commitment and back. Pure functions, so they can be tested without a server.
 
 export const COMMITMENT_COLUMNS = 'id, participant_ids, title, owner_id, due, has_time, status, origin, '
-  + 'source_message_id, source_text, source_author_id, created_by, requested_by, pending_change, created_at, '
+  + 'source_message_id, source_text, source_author_id, created_by, requested_by, pending_change, created_at, group_id, bundle_id, '
   + 'commitment_events(id, at, actor_id, action, from_status, to_status, reason, before, after)';
 
 /** A change as stored: the keys of the columns it sets. */
@@ -46,11 +46,17 @@ export interface CommitmentRow {
   requested_by: string | null;
   pending_change: { change: CommitmentChangeRow; proposed_by: string; at: string } | null;
   created_at: string;
+  /** Made in a group (20261130_group_commitments.sql): its members can read it. */
+  group_id?: string | null;
+  /** Shared by the parts of a commitment with several owners, one part each. */
+  bundle_id?: string | null;
   commitment_events: CommitmentEventRow[];
 }
 
 /** Looks up a person by id. */
 export type PeopleLookup = (userId: string) => AppUserSummary | undefined;
+/** Looks up a group's name by its id. */
+export type GroupNameLookup = (groupId: string) => string | undefined;
 
 /** Someone no longer found among the profiles. */
 function unknownUser(id: string): AppUserSummary {
@@ -94,10 +100,12 @@ function toEvent(row: CommitmentEventRow, people: PeopleLookup): CommitmentEvent
 }
 
 /** The commitment as the signed-in user (myId) sees it. */
-export function toCommitment(row: CommitmentRow, people: PeopleLookup, myId: string | null): Commitment {
+export function toCommitment(row: CommitmentRow, people: PeopleLookup, myId: string | null, groupName?: GroupNameLookup): Commitment {
   const person = (id: string | null) => (id === null ? null : people(id) ?? unknownUser(id));
   const partnerId = row.participant_ids.find((id) => id !== myId) ?? null;
   const owner = person(row.owner_id);
+  // Where it was said: the group, or the other person of the direct conversation
+  const threadTitle = row.group_id ? groupName?.(row.group_id) ?? 'Group' : person(partnerId)?.name ?? '';
   return {
     id: row.id,
     title: row.title,
@@ -108,7 +116,7 @@ export function toCommitment(row: CommitmentRow, people: PeopleLookup, myId: str
     status: row.status,
     origin: row.origin,
     source: row.source_text === null ? null : {
-      threadTitle: person(partnerId)?.name ?? '',
+      threadTitle,
       authorName: person(row.source_author_id)?.name ?? '',
       sentByMe: row.source_author_id === myId,
       text: row.source_text,
@@ -124,6 +132,8 @@ export function toCommitment(row: CommitmentRow, people: PeopleLookup, myId: str
       at: toIso(row.pending_change.at)!,
     },
     history: [...row.commitment_events].sort((a, b) => a.id - b.id).map((event) => toEvent(event, people)),
+    groupId: row.group_id ?? null,
+    bundleId: row.bundle_id ?? null,
   };
 }
 

@@ -1,3 +1,6 @@
+@use 'sass:list';
+@use 'sass:math';
+
 
 
 @mixin glassEffect($is-filter: false) {
@@ -413,6 +416,58 @@
   border-radius: $border-radius; // default, can be overridden
 }
 
+// One tile of the pixelSkeleton mosaic as an SVG data URI: $cols cells per row, one white cell per
+// opacity in $opacities (row by row), each $cell px square.
+@function pixelMosaicTile($cols, $opacities, $cell: 8) {
+  $rows: math.ceil(math.div(list.length($opacities), $cols));
+  $rects: '';
+  @for $i from 0 to list.length($opacities) {
+    $x: ($i % $cols) * $cell;
+    $y: math.floor(math.div($i, $cols)) * $cell;
+    $rects: $rects + "%3Crect x='#{$x}' y='#{$y}' width='#{$cell}' height='#{$cell}' fill-opacity='#{list.nth($opacities, $i + 1)}'/%3E";
+  }
+  @return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='#{$cols * $cell}' height='#{$rows * $cell}' fill='white' shape-rendering='crispEdges'%3E#{$rects}%3C/svg%3E";
+}
+
+// The pixelSkeleton tiles and keyframes, defined once on the page (styles.scss). Inlined into every
+// component that uses the skeleton they would push its stylesheet over the size budget.
+@mixin pixelSkeletonGlobals {
+  :root {
+    --pixel-mosaic-a: url("#{pixelMosaicTile(8, (
+      .05 .03 .08 0 0 .11 0 .05
+      .11 0 .11 .03 0 0 .08 .08
+      0 .03 0 .11 .08 0 .11 0
+      .03 .11 0 .11 .11 .08 0 .03
+    ))}");
+    --pixel-mosaic-b: url("#{pixelMosaicTile(5, (
+      0 0 .03 .06 0
+      0 .03 0 0 .06
+      .03 0 .06 0 0
+    ))}");
+    --pixel-drift: pixelDrift 4.8s steps(24) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      --pixel-drift: none;
+    }
+  }
+
+  // Both tiles move one 8px block per step (the first sideways, the second down), so after 24 steps
+  // each is back where it started
+  @keyframes pixelDrift {
+    to { background-position: -192px 0, 0 192px; }
+  }
+}
+
+// Loading placeholder made of 8px blocks that flicker, like a picture still coming in over a slow
+// line. Two tiles of different sizes (64×32 and 40×24) drift over each other a block at a time, so the
+// pattern never visibly repeats. Put it on an empty element; when the content arrives, PixelReveal
+// (shared/pixel-reveal) sharpens it from the same blocks. Needs pixelSkeletonGlobals on the page.
+@mixin pixelSkeleton($border-radius: 4px) {
+  border-radius: $border-radius;
+  background: var(--pixel-mosaic-a), var(--pixel-mosaic-b), rgba(255, 255, 255, 0.04);
+  animation: var(--pixel-drift);
+}
+
 // Grey film grain over the parent (which needs a position). Put it on an empty element.
 // $opacity: strength (0 = off, 0.05 subtle, 0.3 strong)
 // $frequency: grain size, higher is finer (about 0.5–1.2)
@@ -478,6 +533,7 @@
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
 
 // startBTN: a sweep, then a pause until the next one
 @keyframes glint {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { DATE_LOCALE, effectiveStatus } from '../../../../core/commitments/commitment';
+import { Commitment, CommitmentStatus, DATE_LOCALE, namesLine, overallStatus, partsOf } from '../../../../core/commitments/commitment';
 import { CommitmentService } from '../../../../core/commitments/commitment.service';
 import { ActionType, CommitmentAction, allowedActions } from '../../../../core/commitments/lifecycle';
 import { StatusPill } from '../../../calendar/commitment-card/status-pill/status-pill';
@@ -13,6 +13,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** A card only decides on the proposal; whatever comes after is done in the calendar. The main action goes last. */
 const CARD_ACTIONS: ActionType[] = ['reject', 'claim', 'accept'];
 const LABELS: Partial<Record<ActionType, string>> = { claim: 'Take it on', reject: 'Reject', accept: 'Accept' };
+/** A part's state in the list of a commitment with several owners. */
+const PART_LABELS: Record<CommitmentStatus, string> = {
+  proposed: 'Waiting', accepted: 'Accepted', completed: 'Done', rejected: 'Rejected', withdrawn: 'Withdrawn', overdue: 'Overdue',
+};
+
+function initialsOf(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
+}
 
 /** "Today", "Tomorrow", "In 3 days", "2 days ago"…: how far the day is; '' beyond a week (the date says it). */
 export function relativeDay(date: Date, now: Date = new Date()): string {
@@ -34,6 +42,9 @@ export function relativeDay(date: Date, now: Date = new Date()): string {
  * and under the tear line the decision. The person who is to do it accepts or rejects it right here; the
  * rules decide who sees which button, the others see who it is waiting for. Once decided, the ticket
  * folds into a small row with its outcome, which opens again on a click.
+ *
+ * In a group a commitment can have several owners, one part each (Commitment.bundleId): the card stands
+ * for all of them, lists who is where, and its buttons act on the signed-in user's own part.
  */
 @Component({
   selector: 'app-chat-commitment-card',
@@ -57,12 +68,18 @@ export class ChatCommitmentCard {
   /** Sent by the signed-in user: the card sits on their side of the chat. */
   readonly outgoing = input(false);
 
-  /** null until the commitments are loaded (the chat loads them when a card arrives). */
-  readonly commitment = computed(() => this.service.commitments().find((c) => c.id === this.commitmentId()) ?? null);
-  readonly status = computed(() => {
-    const commitment = this.commitment();
-    return commitment ? effectiveStatus(commitment) : null;
+  /** The part the card was sent with; null until the commitments are loaded (the chat loads them when a card arrives). */
+  private readonly sent = computed(() => this.service.commitments().find((c) => c.id === this.commitmentId()) ?? null);
+  /** All parts of it (one part per owner); just the one for a commitment of a single owner. */
+  readonly parts = computed(() => {
+    const sent = this.sent();
+    return sent ? partsOf(sent, this.service.commitments()) : [];
   });
+  readonly several = computed(() => this.parts().length > 1);
+  /** The signed-in user's own part if they have one (the buttons act on it), else the one sent. */
+  readonly commitment = computed<Commitment | null>(() => this.parts().find((part) => part.ownedByMe) ?? this.sent());
+  /** Of several parts: where they stand together (overallStatus). */
+  readonly status = computed(() => (this.parts().length ? overallStatus(this.parts()) : null));
   /** Out of the proposal: the outcome is all that is left to show. */
   readonly decided = computed(() => {
     const status = this.status();
@@ -111,19 +128,34 @@ export class ChatCommitmentCard {
   });
 
   readonly ownerLine = computed(() => {
+    if (this.several()) {
+      // You first, then the others by name
+      const names = this.parts().map((part) => (part.ownedByMe ? 'You' : part.owner?.name.split(' ')[0] ?? '?'));
+      return `${namesLine([...names.filter((n) => n === 'You'), ...names.filter((n) => n !== 'You')])} do it`;
+    }
     const commitment = this.commitment();
     if (!commitment?.owner) return 'Nobody named yet';
     return commitment.ownedByMe ? 'You do it' : `${commitment.owner.name} does it`;
   });
 
-  readonly initials = computed(() =>
-    (this.commitment()?.owner?.name ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]!.toUpperCase())
-      .join(''),
-  );
+  readonly initials = computed(() => initialsOf(this.commitment()?.owner?.name ?? ''));
+
+  /** Of several parts: each owner with where their part stands, for the list on the ticket. */
+  readonly partRows = computed(() => this.several()
+    ? this.parts().map((part) => {
+      const status = overallStatus([part]);
+      return {
+        id: part.id, status, label: PART_LABELS[status], mine: part.ownedByMe,
+        name: part.ownedByMe ? 'You' : part.owner?.name.split(' ')[0] ?? '?',
+        avatar: part.owner?.avatarUrl || null, initials: initialsOf(part.owner?.name ?? ''),
+      };
+    })
+    : []);
+  /** Of several parts taken on: how many are done ("1/2 done"). */
+  readonly progress = computed(() => {
+    const takenOn = this.partRows().filter((row) => ['accepted', 'overdue', 'completed'].includes(row.status));
+    return takenOn.length ? `${takenOn.filter((row) => row.status === 'completed').length}/${takenOn.length} done` : '';
+  });
 
   readonly actions = computed(() => {
     const commitment = this.commitment();
@@ -137,6 +169,10 @@ export class ChatCommitmentCard {
   readonly waiting = computed(() => {
     const commitment = this.commitment();
     if (this.status() !== 'proposed' || !commitment || this.actions().length) return null;
+    if (this.several()) {
+      const undecided = this.parts().filter((part) => part.status === 'proposed' && !part.ownedByMe);
+      return `Waiting for ${namesLine(undecided.map((part) => part.owner?.name.split(' ')[0] ?? '?'))} to decide.`;
+    }
     return commitment.owner ? `Waiting for ${commitment.owner.name} to accept it.` : 'Waiting for someone to take it on.';
   });
 

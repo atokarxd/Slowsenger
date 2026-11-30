@@ -1,5 +1,8 @@
 /* You can add global styles to this file, and also import other style files */
 @use './app/styles/variables' as v;
+@use './app/styles/mixins' as m;
+
+@include m.pixelSkeletonGlobals;
 * {
     background-color: v.$primary-color;
     color: v.$secondary-color;

@@ -18,8 +18,9 @@
   </header>
 
   <div class="drawer-body">
+    <!-- Made once loaded, so it comes in pixelated (PixelReveal), like what replaces the placeholders -->
     @if (!isLoading() && overdue().length) {
-      <app-commitment-section heading="Overdue" [count]="overdue().length"
+      <app-commitment-section heading="Overdue" [count]="overdue().length" appPixelReveal
         note="Still open from earlier days. They can be completed late.">
         @for (commitment of overdue(); track commitment.id) {
           <app-commitment-card [commitment]="commitment" showDate />
@@ -29,7 +30,9 @@
 
     <app-commitment-section heading="Due today" [count]="dueToday().length" [loading]="isLoading()"
       emptyText="Nothing is due today.">
-      <app-commitment-timeline [commitments]="isLoading() ? [] : dueToday()" />
+      @if (!isLoading()) {
+        <app-commitment-timeline [commitments]="dueToday()" appPixelReveal [pixelRevealDelay]="60" />
+      }
     </app-commitment-section>
   </div>
 

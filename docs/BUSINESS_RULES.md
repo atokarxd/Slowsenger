@@ -1,6 +1,6 @@
 # Business rules: commitments
 
-> Status: **first version, tried out** on the samples in `research/` (see section 7) and on the tests of the application's state machine; the recognizer is in the application (section 6). Last modified: 2026-11-25.
+> Status: **first version, tried out** on the samples in `research/` (see section 8) and on the tests of the application's state machine; the recognizer is in the application (section 7), and in groups a commitment can have several owners (section 6). Last modified: 2026-11-30.
 
 ## 1. Three separate layers
 
@@ -97,9 +97,21 @@ When the recognizer is unsure, it leans towards clarification. A missed suggesti
 - **Consent:** the recognizer and the summary send the conversation's text to an outside AI (Anthropic's Claude). They run only where everyone in the conversation has turned on **AI suggestions** in their profile; it is off by default, and only the user sees their own setting. The server checks it (`conversation_ai_allowed`), not the interface.
 - **Permissions:** the members of the room see the commitments. Only the person named in section 2 can carry out a transition. The server checks this (Supabase: database functions and RLS), not the interface.
 
-## 6. In the application (2026-11-25)
+## 6. Several owners in a group (2026-11-30)
 
-The recognizer runs after every direct message sent, on the server (Edge Function `recognize-commitments`): the prefilter, then Claude Haiku 5.5 with the research prompt over the new message and the eleven before it. Of the rows of section 4, it suggests:
+In a group one task can have several owners ("Anna és Péter megcsinálja", "Anna and Péter will do it"; "Mindenki küldje el péntekig", "Everyone send it by Friday"). The layers of section 1 and the state machine of section 2 stay as they are; a commitment of several owners is made of **parts**:
+
+- **One part per owner.** Each part is a commitment of its own with a single owner, and goes through the state machine of section 2 alone: every owner accepts, rejects, completes or withdraws only their own part. The parts share an identifier (`bundle_id`).
+- **One card in the group.** It shows the task once, every owner with where their part stands, and how many of those who took it on are done ("1/2 done"). Its buttons act on the reader's own part.
+- **As a whole** it is open while anyone still has to decide; then accepted (overdue if a part taken on is late) until every part taken on is completed. It is withdrawn if everyone who took it on gave it back, and rejected if nobody took it on.
+- **"Everyone"** means the other members at the moment it is made, without whoever asks for it. Someone who joins the group later is not included.
+- **Who sees it:** every member of the group reads the parts and their states, on the card. The calendar and the today panel show a part only to its owner and to whoever asked for it. A member who leaves the group keeps only the parts that are theirs.
+- **Who changes it:** only the people of a part (its owner and whoever asked for it) can carry out its transitions; the other members only read.
+- **The recognizer in groups** (where every member has turned on AI suggestions, section 5): an item with named owners becomes one suggestion with a part for each, "all" being everyone but whoever said it; a meeting with a day or time is for everyone else in the group. An item that names nobody is not suggested in a group: there it is a question to ask, not a guess (the clarification of section 4). The key of section 5 is kept per part: `group:<id>|<author>|<time>|<owner>`.
+
+## 7. In the application (2026-11-25, groups 2026-11-30)
+
+The recognizer runs after every message sent, in a direct conversation or a group, on the server (Edge Function `recognize-commitments`): the prefilter, then Claude Haiku 5.5 with the research prompt over the new message and the eleven before it. Of the rows of section 4, it suggests:
 
 - a commitment taken on, accepted or assigned, and a request still unanswered, for the person named (a request is accepted or rejected by the person asked, on its card);
 - one for each person when it is meant for everyone;
@@ -108,9 +120,9 @@ The recognizer runs after every direct message sent, on the server (Edge Functio
 
 The day and time said ("holnap 11-kor", "péntekig", "jövő kedden", "tomorrow at 3pm") become the card's date: the application reads them, from when the message was sent and in the user's time zone. The recognizer itself still never infers a date (its prompt is unchanged); what the application cannot read ("a meeting után") stays in the title, as it was said.
 
-Not yet: conditional offers, group decisions, withdrawals and changes of an existing commitment, and suggestions in groups (commitments are between two people for now). A suggestion is a proposal created by nobody (`origin = 'detected'`), shown as a card from the app in the middle of the chat; from there it goes through the state machine of section 2 like any other.
+In a group it follows section 6. Not yet: conditional offers, group decisions without a day or time, and withdrawals and changes of an existing commitment. A suggestion is a proposal created by nobody (`origin = 'detected'`), shown as a card from the app in the middle of the chat; from there it goes through the state machine of section 2 like any other.
 
-## 7. Trial
+## 8. Trial
 
 The rules were tried out in two places:
 

@@ -67,6 +67,14 @@ describe('commitment rows', () => {
     expect(commitment.history[1].after).toEqual({ title: 'New', hasTime: true });
   });
 
+  it('keeps a part of a group commitment with its group and bundle, said in the group', () => {
+    const part = toCommitment(row({ group_id: 'g1', bundle_id: 'b1' }), people, 'me', (id) => (id === 'g1' ? 'Team' : undefined));
+    expect(part).toMatchObject({ groupId: 'g1', bundleId: 'b1' });
+    expect(part.source?.threadTitle).toBe('Team');
+    // A direct conversation's: neither
+    expect(toCommitment(row(), people, 'me')).toMatchObject({ groupId: null, bundleId: null });
+  });
+
   it('has no source without a message', () => {
     expect(toCommitment(row({ source_message_id: null, source_text: null, source_author_id: null }), people, 'me').source).toBeNull();
   });

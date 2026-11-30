@@ -35,6 +35,41 @@
         @case (2) {
           <section class="step" data-step="2" animate.enter="is-entering" animate.leave="is-leaving">
             <h3 class="question" id="owner-question">Who does it?</h3>
+            @if (isGroup()) {
+            <!-- In a group: several people; each of them accepts their own part -->
+            <div class="owners" role="group" aria-labelledby="owner-question">
+              <button type="button" class="owner" role="checkbox" data-owner="everyone" data-autofocus
+                [attr.aria-checked]="everyonePicked()" (click)="toggleEveryone()">
+                <span class="avatar nobody" aria-hidden="true">∀</span>
+                <span class="owner-text">
+                  <span class="owner-name">Everyone</span>
+                  <span class="owner-line">All the others in {{ partner()?.name }}</span>
+                </span>
+                <span class="check" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4"
+                    stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </span>
+              </button>
+              @for (person of groupPeople(); track person.id) {
+                <button type="button" class="owner" role="checkbox" [attr.data-owner]="person.id"
+                  [attr.aria-checked]="picked().has(person.id)" (click)="togglePerson(person.id)">
+                  @if (person.avatarUrl) {
+                    <img class="avatar" [src]="person.avatarUrl" alt="">
+                  } @else {
+                    <span class="avatar nobody" aria-hidden="true">?</span>
+                  }
+                  <span class="owner-text">
+                    <span class="owner-name">{{ person.id === me()?.id ? 'Me' : person.name }}</span>
+                    <span class="owner-line">{{ person.id === me()?.id ? 'You take your part on yourself' : 'Accepts their own part' }}</span>
+                  </span>
+                  <span class="check" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4"
+                      stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  </span>
+                </button>
+              }
+            </div>
+            } @else {
             <div class="owners" role="radiogroup" aria-labelledby="owner-question" (keydown)="onOwnerKeydown($event)">
               @for (owner of owners(); track owner.choice) {
                 <button type="button" class="owner" role="radio" [attr.data-owner]="owner.choice"
@@ -56,6 +91,7 @@
                 </button>
               }
             </div>
+            }
           </section>
         }
 
@@ -118,7 +154,9 @@
             </div>
 
             <p class="note">
-              @if (ownerName(); as name) {
+              @if (isGroup()) {
+                Each of them accepts or rejects their own part; it becomes their commitment when they accept it.
+              } @else if (ownerName(); as name) {
                 It becomes a commitment only when {{ name === 'you' ? 'you accept' : name + ' accepts' }} it.
               } @else {
                 Nobody is named yet: someone has to take it on before it can be accepted.

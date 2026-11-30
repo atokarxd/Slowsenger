@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 
 /**
  * A titled list of commitments ("Due this day", "No deadline", ...). The cards are projected;
- * leave them out while loading, the section shows placeholders instead.
+ * leave them out while loading, the section shows placeholders instead. To have the cards come in
+ * pixelated like the empty text here, put them in with PixelReveal once loaded (see today-panel).
  */
 @Component({
   selector: 'app-commitment-section',
+  imports: [PixelReveal],
   templateUrl: './commitment-section.html',
   styleUrl: './commitment-section.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

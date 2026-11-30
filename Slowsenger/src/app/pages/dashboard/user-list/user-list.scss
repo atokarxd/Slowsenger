@@ -516,26 +516,26 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
 // --- SKELETON ---
 .skeleton-mode {
+  .skeleton-icon, .skeleton-avatar-lg, .skeleton-avatar, .skeleton-text, .skeleton-label-section {
+    @include m.pixelSkeleton(50%);
+  }
   .skeleton-icon {
     width: 44px; height: 44px;
-    @include m.skeletonEffect(50%);
   }
   .skeleton-avatar-lg {
     width: 54px; height: 54px;
-    @include m.skeletonEffect(50%);
   }
   .skeleton-avatar {
     width: 42px; height: 42px;
-    @include m.skeletonEffect(50%);
   }
   .skeleton-text {
     width: 60%; height: 16px;
-    @include m.skeletonEffect(8px);
+    border-radius: 8px;
   }
   .skeleton-label-section {
     margin: 0 12px 14px;
     height: 36px;
-    @include m.skeletonEffect(10px);
+    border-radius: 10px;
   }
 }
 

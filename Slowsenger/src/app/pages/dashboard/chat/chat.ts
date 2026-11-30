@@ -32,6 +32,7 @@ import { SupabaseService } from '../../../core/supabase/supabase.service';
 import { DEFAULT_AVATAR } from '../../../core/default-avatar';
 import { CommitmentComposer } from '../../calendar/commitment-composer/commitment-composer';
 import { ProgressiveBlur } from '../../../shared/progressive-blur/progressive-blur';
+import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 import { TodayButton } from '../../calendar/today-button/today-button';
 import { TodayPanel } from '../../calendar/today-panel/today-panel';
 import { CommitmentService } from '../../../core/commitments/commitment.service';
@@ -114,13 +115,15 @@ interface ChatMessage {
   senderId: string | null;
   senderName: string;
   senderColor: string;
+  /** Came with the conversation when it opened: fades in with it, instead of popping in like a new one. */
+  fromLoad?: boolean;
 }
 
 @Component({
   selector: 'app-chat',
   imports: [
     CommonModule, TodayButton, TodayPanel, CommitmentComposer, ProgressiveBlur, AttachMenu, ChatCommitmentCard,
-    GifPicker, MessageAttachment, SendLater, ScheduleChip, GroupAvatar, ProfileDetail, ChatSummary,
+    GifPicker, MessageAttachment, SendLater, ScheduleChip, GroupAvatar, ProfileDetail, ChatSummary, PixelReveal,
   ],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
@@ -286,7 +289,7 @@ export class Chat {
         )
         .subscribe({
           next: (items) => {
-            this.messages.set(this.mapMessages(items, user));
+            this.messages.set(this.mapMessages(items, user, true));
             this.unreadAtOpen.set(unreadCount(items, this.unreadSince()));
             this.isLoading.set(false);
             this.loadCardCommitments(items);
@@ -317,7 +320,7 @@ export class Chat {
     });
   }
 
-  private mapMessages(items: UnifiedMessageRow[], user: AppUserSummary): ChatMessage[] {
+  private mapMessages(items: UnifiedMessageRow[], user: AppUserSummary, fromLoad = false): ChatMessage[] {
     return items.map((item) => {
       // In a group the sender is one of its members; with a person, it is them
       const sender = user.members ? user.members.find((m) => m.id === item.sender_user_id) : user;
@@ -336,6 +339,7 @@ export class Chat {
         senderId: item.sender_user_id,
         senderName: sender?.name.split(' ')[0] ?? 'Someone',
         senderColor: memberColor(item.sender_user_id),
+        fromLoad,
       };
     });
   }

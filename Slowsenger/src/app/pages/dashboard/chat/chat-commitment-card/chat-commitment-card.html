@@ -60,7 +60,18 @@
           @if (decided() && status(); as status) {
             <app-status-pill [status]="status" />
           }
-          @if (commitment.owner?.avatarUrl; as avatar) {
+          @if (several()) {
+            <!-- Several owners: their faces stacked -->
+            <span class="faces" aria-hidden="true">
+              @for (row of partRows().slice(0, 3); track row.id) {
+                @if (row.avatar) {
+                  <img class="avatar" [src]="row.avatar" alt="">
+                } @else {
+                  <span class="avatar initials">{{ row.initials }}</span>
+                }
+              }
+            </span>
+          } @else if (commitment.owner?.avatarUrl; as avatar) {
             <img class="avatar" [src]="avatar" alt="">
           } @else if (commitment.owner) {
             <span class="avatar initials" aria-hidden="true">{{ initials() }}</span>
@@ -75,6 +86,22 @@
             </svg>
           }
         </div>
+
+        @if (several()) {
+          <!-- Each owner's own part: who has decided what (folds away with the ticket) -->
+          <span class="fold"><span>
+            <span class="parts">
+              @for (row of partRows(); track row.id) {
+                <span class="part" [attr.data-status]="row.status" [class.is-mine]="row.mine">
+                  {{ row.name }} <span class="part-state">{{ row.label }}</span>
+                </span>
+              }
+              @if (progress(); as progress) {
+                <span class="progress">{{ progress }}</span>
+              }
+            </span>
+          </span></span>
+        }
 
         @if (error(); as error) {
           <p class="error" role="alert">{{ error }}</p>

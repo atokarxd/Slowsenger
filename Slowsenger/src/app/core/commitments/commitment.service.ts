@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { Observable, forkJoin, from, map, of, switchMap, tap } from 'rxjs';
+import { Observable, forkJoin, from, map, switchMap, tap } from 'rxjs';
 import { ToastService } from '../toast/toast.service';
 import { SlowsengerDataService } from '../supabase/slowsenger-data.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -13,6 +13,8 @@ import { CommitmentAction, transition } from './lifecycle';
 export interface InviteDraft {
   title: string;
   owner: AppUserSummary | null;
+  /** Into a group (partner.members): the people named, one part each; owner is not used then. */
+  owners?: AppUserSummary[];
   due: string | null;
   hasTime: boolean;
   partner: AppUserSummary;
@@ -50,6 +52,8 @@ export class CommitmentService {
   private readonly toast = inject(ToastService);
 
   private readonly profiles = signal<AppUserSummary[]>([]);
+  /** The signed-in user's groups, for where a group commitment was said. */
+  private readonly groups = signal<AppUserSummary[]>([]);
   private readonly store = signal<Commitment[]>([]);
 
   /** The signed-in user. */
@@ -71,9 +75,12 @@ export class CommitmentService {
 
   /** Loads the commitments into `commitments` (and returns them), and follows their changes from then on. */
   load(): Observable<Commitment[]> {
-    return forkJoin({ profiles: this.data.listProfiles(), profile: this.data.getProfile(), rows: this.fetch() }).pipe(
-      map(({ profiles, profile, rows }) => {
+    return forkJoin({
+      profiles: this.data.listProfiles(), profile: this.data.getProfile(), rows: this.fetch(), groups: this.data.getGroups(),
+    }).pipe(
+      map(({ profiles, profile, rows, groups }) => {
         this.profiles.set(profiles);
+        this.groups.set(groups);
         this.me.set(profiles.find((p) => p.id === profile?.id) ?? null);
         return rows.map((row) => this.toCommitment(row));
       }),
@@ -90,6 +97,7 @@ export class CommitmentService {
    */
   invite(draft: InviteDraft): Observable<Commitment> {
     const title = draft.title.trim();
+    if (draft.partner.members) return this.inviteGroup(draft, title);
     const request = this.supabase.rpc('send_commitment_invite', {
       p_partner_id: draft.partner.id,
       p_title: title,
@@ -113,6 +121,34 @@ export class CommitmentService {
     );
   }
 
+  /**
+   * An invite into a group (send_group_commitment_invite): a part for each person named, sharing one
+   * bundle id, and one card in the group. Returns the part the card shows (the first by owner id).
+   */
+  private inviteGroup(draft: InviteDraft, title: string): Observable<Commitment> {
+    const request = this.supabase.rpc('send_group_commitment_invite', {
+      p_group_id: draft.partner.id,
+      p_title: title,
+      p_owner_ids: [...new Set((draft.owners ?? []).map((person) => person.id))],
+      p_due: draft.due,
+      p_has_time: draft.hasTime,
+      p_content: inviteSummary(title),
+    });
+    return from(request).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return data as string;
+      }),
+      switchMap((bundleId) => this.fetchBundle(bundleId)),
+      map((rows) => {
+        if (!rows.length) throw new Error('The new commitment could not be read back.');
+        const parts = rows.map((row) => this.toCommitment(row));
+        parts.forEach((part) => this.put(part));
+        return [...parts].sort((a, b) => (a.owner?.id ?? '').localeCompare(b.owner?.id ?? ''))[0];
+      }),
+    );
+  }
+
   /** Live changes of the commitments the signed-in user may read (the database sends only those). */
   private subscribe(): void {
     if (this.channel) return;
@@ -131,14 +167,13 @@ export class CommitmentService {
   }
 
   /**
-   * After the signed-in user sent partner a message: the recognizer's suggestions from it, each a proposal
-   * from nobody (origin 'detected') with a card from the app in their chat, which the person concerned
-   * accepts or rejects there. The Edge Function recognize-commitments does it with the AI, only where both
-   * have turned on AI suggestions; the commitments and cards come in through realtime. Returns how many it
-   * suggested.
+   * After the signed-in user sent partner (a person or a group) a message: the recognizer's suggestions
+   * from it, each a proposal from nobody (origin 'detected') with a card from the app in their chat, which
+   * the person concerned accepts or rejects there (in a group, each owner their own part). The Edge Function
+   * recognize-commitments does it with the AI, only where everyone in the conversation has turned on AI
+   * suggestions; the commitments and cards come in through realtime. Returns how many it suggested.
    */
   recognize(partner: AppUserSummary): Observable<number> {
-    if (partner.members) return of(0); // commitments are between two people for now
     return this.data.recognizeCommitments(partner);
   }
 
@@ -205,7 +240,8 @@ export class CommitmentService {
   }
 
   private toCommitment(row: CommitmentRow): Commitment {
-    return toCommitment(row, (userId) => this.profiles().find((p) => p.id === userId), this.myId());
+    return toCommitment(row, (userId) => this.profiles().find((p) => p.id === userId), this.myId(),
+      (groupId) => this.groups().find((g) => g.id === groupId)?.name);
   }
 
   /** Replaces the commitment with the same id, or adds it. */
@@ -233,6 +269,15 @@ export class CommitmentService {
         .select(COMMITMENT_COLUMNS)
         .order('created_at', { ascending: true })
     ).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return (data ?? []) as unknown as CommitmentRow[];
+      }),
+    );
+  }
+
+  private fetchBundle(bundleId: string): Observable<CommitmentRow[]> {
+    return from(this.supabase.from('commitments').select(COMMITMENT_COLUMNS).eq('bundle_id', bundleId)).pipe(
       map(({ data, error }) => {
         if (error) throw error;
         return (data ?? []) as unknown as CommitmentRow[];

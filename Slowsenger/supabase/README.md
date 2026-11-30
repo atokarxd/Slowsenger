@@ -74,3 +74,24 @@ and meetings proposed in a direct conversation become suggestions too.
 Run the migration first: the function as it was works with the new database (without dates), but the new
 function needs the new database.
 
+### Group commitments (2026-11-30)
+`migrations/20261130_group_commitments.sql` lets a commitment in a group have several owners (one part
+each, every member reads them), adds the invite into a group, and lets the recognizer suggest in groups.
+1. Run the migration in the SQL editor (after `20261125_suggestion_dates.sql`).
+2. Edge Functions → `recognize-commitments` → Code → replace `index.ts` with
+   `functions/recognize-commitments/index.ts` → Deploy. With the CLI: `supabase functions deploy recognize-commitments`.
+
+Again the migration first: the new function calls `record_detected_group_commitment`, which only the new
+database has. Direct conversations work the same with either order.
+
+
+## Tests (no Docker, no Supabase project)
+`tests/` checks the database functions of the group commitments on an embedded Postgres (PGlite, with a
+Supabase-like auth stub; as an upgrade of the older schema and as a fresh `schema.sql`), and runs the Edge
+Function `recognize-commitments` in Node with stand-ins for Deno, Anthropic and Supabase:
+
+```bash
+cd supabase/tests
+npm install
+npm test
+```

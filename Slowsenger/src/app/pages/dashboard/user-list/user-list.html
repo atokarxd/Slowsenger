@@ -57,7 +57,7 @@
   </header>
 
   @if (!searchTerm() && pinnedUsers().length > 0) {
-  <div class="pinned-section">
+  <div class="pinned-section" appPixelReveal>
     @for (user of pinnedUsers(); track user.id) {
     <div class="pinned-user" (click)="selectChat(user)">
       @if (user.members) {
@@ -146,7 +146,7 @@
   <div class="user-list-area">
     <app-progressive-blur edge="top" />
 
-    <div class="user-list">
+    <div class="user-list" appPixelReveal [pixelRevealDelay]="60">
       @if (filteredUsers().length === 0) {
         <div class="empty-list">
           @if (searchTerm()) {

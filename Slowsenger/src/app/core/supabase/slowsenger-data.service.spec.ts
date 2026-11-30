@@ -122,6 +122,14 @@ describe('SlowsengerDataService (AI)', () => {
     });
   });
 
+  it('has the recognizer read the newest message in a group', async () => {
+    const team: AppUserSummary = { id: '33333333-3333-4333-8333-333333333333', name: 'Team', username: '', avatarUrl: '', members: [anna] };
+    expect(await firstValueFrom(data.recognizeCommitments(team))).toBe(2);
+    expect(invoke).toHaveBeenCalledWith('recognize-commitments', {
+      body: { group: team.id, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    });
+  });
+
   it('asks for the summary of a chat or a group since it was read', async () => {
     const result = { summary: ['a'], commitments: [], decisions: [], count: 3 };
     invoke.mockResolvedValue({ data: result, error: null });

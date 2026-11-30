@@ -1,0 +1,12 @@
+{
+  "name": "slowsenger-supabase-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests of the database functions (PGlite) and of the recognize-commitments Edge Function (Node, stand-ins)",
+  "scripts": {
+    "test": "node group-commitments.test.mjs && node --import ./edge/register.mjs recognize-commitments.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14"
+  }
+}

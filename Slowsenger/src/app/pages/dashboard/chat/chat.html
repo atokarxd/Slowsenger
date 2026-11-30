@@ -1,5 +1,7 @@
+<!-- Its three views (nothing open, the placeholders, the conversation) never cut from one to the next: the
+     one going fades out over the one coming (animate.leave, see .chat-window.is-leaving in chat.scss) -->
 @if (!selectedUser()) {
-<div class="chat-window empty-state">
+<div class="chat-window empty-state" animate.leave="is-leaving">
   <div class="empty-content">
     <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -9,7 +11,7 @@
   </div>
 </div>
 } @else if (isLoading()) {
-<div class="chat-window skeleton-mode">
+<div class="chat-window skeleton-mode" animate.leave="is-leaving">
   <header class="chat-header">
     <app-progressive-blur edge="top" radius="var(--panel-radius, 16px) var(--panel-radius, 16px) 0 0" />
     <div class="user-info">
@@ -43,7 +45,7 @@
 </div>
 } 
 @else {
-<div class="chat-window">
+<div class="chat-window" animate.leave="is-leaving">
   <header class="chat-header">
     <app-progressive-blur edge="top" radius="var(--panel-radius, 16px) var(--panel-radius, 16px) 0 0" />
 
@@ -55,7 +57,7 @@
       </svg>
     </button>
     <!-- Keeps the user-info clear of the back button and the today button, on any width -->
-    <div class="user-info-slot">
+    <div class="user-info-slot" appPixelReveal>
       <!-- Opens the profile card (app-profile-detail), which drops out of it -->
       <div #userInfo class="user-info" [class.is-group]="isGroup()" [class.is-clickable]="!!selectedUser()"
         [attr.role]="selectedUser() ? 'button' : null" [attr.tabindex]="selectedUser() ? 0 : null"
@@ -80,11 +82,11 @@
 
   <!-- Swipes (see "Swipes" in chat.ts): a bubble toward the middle answers it; beside the bubbles, right to
        left shows every message's time -->
-  <section class="chat-messages" #scrollMe [class.is-replying]="!!replyingTo()"
+  <section class="chat-messages" #scrollMe appPixelReveal pixelRevealTargets=".message" [pixelRevealDelay]="60" [class.is-replying]="!!replyingTo()"
     (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp($event)"
     (pointercancel)="endSwipe()" (lostpointercapture)="onLostPointerCapture($event)">
     @for (msg of messages(); track msg.id; let i = $index) {
-    <div class="message" [class]="msg.type" [class.is-last]="isLastInGroup(i)" [class.is-flashing]="flashedId() === msg.id">
+    <div class="message" [class]="msg.type" [class.from-load]="msg.fromLoad" [class.is-last]="isLastInGroup(i)" [class.is-flashing]="flashedId() === msg.id">
 
       <div class="timestamp-reveal" [style.opacity]="getRevealOpacity()"
         [style.transition]="isDraggingAll ? 'none' : 'opacity 0.3s ease-out'">
@@ -198,7 +200,7 @@
     </div>
     }
     <div class="chat-input-bar">
-      <app-attach-menu [inviteDisabled]="isGroup()" (picked)="onAttach($event)" />
+      <app-attach-menu (picked)="onAttach($event)" />
 
       <div class="chat-input-area" [class.has-text]="hasText()" [class.is-scheduling]="!!scheduleAt()">
         <!-- "Send later": when the next message goes; the button opens the card to change it, × sends at once again -->

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { makeCommitment } from '../../../core/commitments/commitment.testing';
+import { PIXEL_REVEAL_STEPS, PIXEL_REVEAL_STEP_MS } from '../../../shared/pixel-reveal/pixel-reveal';
 import { CommitmentStack, StackGroup } from './commitment-stack';
 
 describe('CommitmentStack', () => {
@@ -47,5 +48,63 @@ describe('CommitmentStack', () => {
     await render([{ heading: 'Due this day', commitments: [], emptyText: 'Nothing is due.' }]);
     expect(element.querySelector('.empty')?.textContent).toBe('Nothing is due.');
     expect(element.querySelector('.empty')?.getAttribute('data-group')).toBe('0');
+  });
+
+  it('brings what replaces the placeholders in pixelated, and what comes later sharp', async () => {
+    vi.useFakeTimers();
+    try {
+      const show = async (groups: StackGroup[]) => {
+        fixture.componentRef.setInput('groups', groups);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      const blocks = (selector: string) =>
+        [...element.querySelectorAll<HTMLElement>(selector)].map((el) => el.dataset['pixelReveal'] ?? 'sharp');
+
+      await show([{ heading: 'Due this day', commitments: [], loading: true, emptyText: 'Nothing is due.' }]);
+      expect(blocks('.heading')).toEqual(['sharp']);
+
+      await show([
+        { heading: 'Due this day', commitments: [], emptyText: 'Nothing is due.' },
+        { heading: 'No deadline', commitments: [makeCommitment({ id: 'a' })] },
+      ]);
+      // The heading that was there stays sharp; the empty text, the card and the new group come in coarse
+      expect(blocks('.heading')).toEqual(['sharp', String(PIXEL_REVEAL_STEPS[0])]);
+      expect(blocks('.empty')).toEqual([String(PIXEL_REVEAL_STEPS[0])]);
+      expect(blocks('.card-item')).toEqual([String(PIXEL_REVEAL_STEPS[0])]);
+
+      await vi.advanceTimersByTimeAsync(PIXEL_REVEAL_STEP_MS * (PIXEL_REVEAL_STEPS.length + 1));
+      expect(blocks('.heading, .empty, .card-item')).toEqual(['sharp', 'sharp', 'sharp', 'sharp']);
+
+      // Another day: its cards show up sharp straight away
+      await show([
+        { heading: 'Due this day', commitments: [makeCommitment({ id: 'b' })], emptyText: 'Nothing is due.' },
+        { heading: 'No deadline', commitments: [makeCommitment({ id: 'a' })] },
+      ]);
+      expect(blocks('.card-item')).toEqual(['sharp', 'sharp']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('holds what replaces the placeholders coarse for the delay given', async () => {
+    vi.useFakeTimers();
+    try {
+      fixture.componentRef.setInput('revealDelay', 300);
+      fixture.componentRef.setInput('groups', [{ heading: 'Due this day', commitments: [], loading: true }]);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.componentRef.setInput('groups', [{ heading: 'Due this day', commitments: [makeCommitment({ id: 'a' })] }]);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      const card = element.querySelector<HTMLElement>('.card-item')!;
+
+      await vi.advanceTimersByTimeAsync(300 + PIXEL_REVEAL_STEP_MS - 10);
+      expect(card.dataset['pixelReveal']).toBe(String(PIXEL_REVEAL_STEPS[0]));
+      await vi.advanceTimersByTimeAsync(20);
+      expect(card.dataset['pixelReveal']).toBe(String(PIXEL_REVEAL_STEPS[1]));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

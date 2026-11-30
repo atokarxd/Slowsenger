@@ -7,9 +7,11 @@ import {
   afterRenderEffect,
   inject,
   input,
+  linkedSignal,
   viewChild,
 } from '@angular/core';
 import { Commitment } from '../../../core/commitments/commitment';
+import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 import { CommitmentCard } from '../commitment-card/commitment-card';
 
 /** One titled group of the list: "Due this day", "No deadline", ... */
@@ -45,7 +47,7 @@ const NOT_SHOWN = Symbol('not shown yet');
  */
 @Component({
   selector: 'app-commitment-stack',
-  imports: [CommitmentCard],
+  imports: [CommitmentCard, PixelReveal],
   templateUrl: './commitment-stack.html',
   styleUrl: './commitment-stack.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +59,19 @@ export class CommitmentStack {
    * build up anew. Not on every change of the groups: a card changing must not move the list.
    */
   readonly resetKey = input<unknown>();
+  /** How long what replaces the placeholders stays coarse before it sharpens (ms), e.g. while still out of sight. */
+  readonly revealDelay = input(0);
+
+  /**
+   * Whether the groups have just come in after loading: what this render puts in place of the
+   * placeholders (cards, the empty text, the heading of a group that was not there) comes in
+   * pixelated and sharpens (PixelReveal). Cards shown later, for another day, show up sharp.
+   */
+  protected readonly arriving = linkedSignal<StackGroup[], boolean>({
+    source: this.groups,
+    computation: (groups, previous) =>
+      !!previous?.source.some((group) => group.loading) && !groups.some((group) => group.loading),
+  });
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly spacer = viewChild.required<ElementRef<HTMLElement>>('spacer');
@@ -233,5 +248,6 @@ function scrollParent(element: HTMLElement): HTMLElement {
     const { overflowY } = getComputedStyle(parent);
     if (overflowY === 'auto' || overflowY === 'scroll') return parent;
   }
-  return document.scrollingElement as HTMLElement;
+  // scrollingElement is missing in some environments (jsdom): the root element scrolls the page there
+  return (document.scrollingElement ?? document.documentElement) as HTMLElement;
 }

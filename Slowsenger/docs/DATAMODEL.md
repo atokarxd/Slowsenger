@@ -120,12 +120,12 @@ When the user last opened the conversation (unread marker).
 
 ### 8. `commitments`
 
-Commitments made in a direct conversation, readable only by its two people (RLS). They change only through `create_commitment`, `send_commitment_invite` and `apply_commitment_action`, which enforce the state machine of `docs/BUSINESS_RULES.md`.
+Commitments made in a direct conversation, readable only by its two people, or in a group, readable by its members too (RLS). In a group a commitment can have several owners: one row (part) per owner, sharing `bundle_id` (`20261130_group_commitments.sql`, `docs/BUSINESS_RULES.md` section 6). They change only through `create_commitment`, `send_commitment_invite`, `send_group_commitment_invite` and `apply_commitment_action`, which enforce the state machine of `docs/BUSINESS_RULES.md`; only the people of a row can change it.
 
 | Column | Type | Description |
 |--------|-------|--------|
 | `id` | `uuid` PK | Commitment identifier |
-| `participant_ids` | `uuid[]` (2) | The two people of the conversation |
+| `participant_ids` | `uuid[]` (2) | The two people of the conversation; of a group part, whoever asked and its owner (the owner twice if they took it on unasked) |
 | `title` | `text` | What is to be done |
 | `owner_id` | `uuid` nullable | Who does it (null: not said yet) |
 | `due`, `has_time` | `timestamptz`, `boolean` | The deadline; without a time, the end of that day |
@@ -134,7 +134,9 @@ Commitments made in a direct conversation, readable only by its two people (RLS)
 | `source_message_id`, `source_text`, `source_author_id` | | The message it comes from (for an invite: its card) |
 | `created_by`, `requested_by` | `uuid` | Who added it, who asked for it (null: taken on unasked) |
 | `pending_change` | `jsonb` nullable | A change waiting for acceptance |
-| `source_key` | `text` nullable, UNIQUE | A recognizer's suggestion: `<conversation>\|<author>\|<the message's time>\|<item>`, the same from either copy of the message, so the same thing is not suggested twice |
+| `source_key` | `text` nullable, UNIQUE | A recognizer's suggestion: `<conversation>\|<author>\|<the message's time>\|<item>`, the same from either copy of the message, so the same thing is not suggested twice (in a group the item is the part's owner) |
+| `group_id` | `uuid` nullable, FK → `chat_groups.id` | Made in this group: its members read it too (null: a direct conversation; set null if the group goes) |
+| `bundle_id` | `uuid` nullable | Shared by the parts of a commitment with several owners, one part each |
 
 ### 9. `commitment_events`
 
@@ -209,12 +211,16 @@ Sends a message to a person or into a group the caller is in: atomically creates
 
 `conversation_ai_allowed(p_key)`: whether everyone in a conversation of the caller (`dm:<id>:<id>` or `group:<id>`) has turned on AI suggestions; false for a conversation they are not in. `record_detected_commitment(...)`: a suggestion of the recognizer, as a proposal created by nobody (`origin = 'detected'`, `created_by` null), with the day and time said (`p_due`, `p_has_time`; `20261125_suggestion_dates.sql`), and a card from the app (`deliver_system_card`) in both copies of the conversation; returns null if it was suggested before (`source_key`). Only the server may call these two writers (`service_role`): a client cannot pass anything off as the recognizer's.
 
+### Group commitments (`supabase/migrations/20261130_group_commitments.sql`)
+
+`send_group_commitment_invite(p_group_id, p_title, p_owner_ids, p_due, p_has_time, p_content)`: an invite into a group the caller is in, a part for each member named (the caller may name themselves), one card for all in the group; returns the `bundle_id`. `record_detected_group_commitment(...)`: the recognizer's suggestion in a group, a part per owner, a card from the app in every member's copy (`deliver_group_system_card`); returns null if every part had been suggested before; `service_role` only.
+
 ## Edge Functions (`supabase/functions`)
 
 | Function | Called by | What it does |
 |--------|-------|--------|
 | `giphy-search` | the GIF picker | Searches GIPHY with the server's key (secret `GIPHY_API_KEY`) |
-| `recognize-commitments` | the sender's app, after each sent direct message (with the user's time zone) | If both have turned on AI suggestions: the research prefilter, then Claude Haiku 5.5 with the research prompt over the last 12 messages; each commitment, request or meeting with a day or time in the new message becomes a suggestion (`record_detected_commitment`), dated by what was said (spoken-date). Secret `ANTHROPIC_API_KEY` |
+| `recognize-commitments` | the sender's app, after each sent message, direct or in a group (with the user's time zone) | If everyone has turned on AI suggestions: the research prefilter, then Claude Haiku 5.5 with the research prompt over the last 12 messages; each commitment, request or meeting with a day or time in the new message becomes a suggestion (`record_detected_commitment`; in a group one with a part per owner, `record_detected_group_commitment`), dated by what was said (spoken-date). Secret `ANTHROPIC_API_KEY` |
 | `summarize-chat` | the chat's summary panel | If everyone has turned on AI suggestions: Claude Haiku 5.5 sums up the messages since the chat was last read (3–6 points, commitments, decisions). Secret `ANTHROPIC_API_KEY` |
 
 ### `get_my_profile()`

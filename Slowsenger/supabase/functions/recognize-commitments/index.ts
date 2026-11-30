@@ -1,9 +1,9 @@
-// Supabase Edge Function: suggests commitments from a message just sent in a direct conversation, with the
-// recognizer of the research part (research/scripts/llm_recognize.py: the same prompt, answer schema, model
-// and effort; the prefilter of research/scripts/common.py in front of it).
+// Supabase Edge Function: suggests commitments from a message just sent in a direct conversation or a group,
+// with the recognizer of the research part (research/scripts/llm_recognize.py: the same prompt, answer
+// schema, model and effort; the prefilter of research/scripts/common.py in front of it).
 //
-// The sender's app calls it after each message it sent ({ partner }). It runs only if both of them have
-// turned on AI suggestions in their profile (conversation_ai_allowed), and only for the caller's newest
+// The sender's app calls it after each message it sent ({ partner } or { group }). It runs only if everyone
+// in the conversation has turned on AI suggestions in their profile (conversation_ai_allowed), and only for the caller's newest
 // message in the conversation, if it is at most two minutes old. A message the prefilter finds nothing
 // task-like in is not sent on. Otherwise Claude Haiku 5.5 reads it with the messages before it, and every
 // commitment or request it finds in that message becomes a proposal with a card in the conversation
@@ -12,7 +12,11 @@
 // day and time said are read into the card's date (spoken-date, below). Suggesting the same thing twice is
 // not possible: a suggestion is keyed by the message it started in and its owner.
 //
-// What goes to Anthropic: the text of the last few messages of the conversation and the two first names.
+// In a group a suggestion can have several owners ("Anna és Béla", "mindenki": the others, not who said it),
+// one part each (record_detected_group_commitment); one the conversation names nobody for is not made there
+// (it is a question to ask, not a guess), and a meeting is for everyone else in the group.
+//
+// What goes to Anthropic: the text of the last few messages of the conversation and the people's first names.
 // The key stays here, as the secret ANTHROPIC_API_KEY.
 //
 // Set up (once): Dashboard → Edge Functions → Deploy a new function → name it "recognize-commitments" and
@@ -261,6 +265,17 @@ interface Turn {
   author: string;
 }
 
+/** In a group: one suggestion for several owners, one part each. */
+export interface GroupSuggestion {
+  sourceMessageId: string;
+  title: string;
+  ownerIds: string[];
+  requestedBy: string;
+  due: string | null;
+  hasTime: boolean;
+  meeting: boolean;
+}
+
 interface Suggestion {
   sourceMessageId: string;
   itemKey: string;
@@ -307,26 +322,31 @@ function isText(row: MessageRow): boolean {
 /** The excerpt as the recognizer of the research part reads it: one line per turn, its id and speaker. */
 export function excerptOf(turns: Turn[], letters: Map<string, string>, names: Map<string, string>, language: Language): string {
   const who = (id: string) => `${letters.get(id)}${names.get(id) ? ` (${names.get(id)})` : ''}`;
-  // Both people of the conversation, also one who has not written in these turns yet (one line the research excerpts did not need)
+  // Everyone in the conversation, also those who have not written in these turns (the research excerpts have it too)
   const people = [...letters.keys()].map(who).join(', ');
   const lines = turns.map((turn) => `[${turn.id}] ${who(turn.author)}: ${(turn.message.content ?? '').replace(/\s+/g, ' ').trim()}`);
   return `Language: ${language}\n\nParticipants: ${people}\n\n${lines.join('\n')}`;
 }
 
+/** An item the app may suggest from: found in the newest turn, a task or a meeting, not refused or only offered. */
+interface Candidate {
+  item: Item;
+  /** The earliest message it is based on: where the suggestion starts. */
+  source: Turn;
+  meeting: boolean;
+  title: string;
+  when: { due: string; hasTime: boolean } | null;
+}
+
 /**
- * What the app suggests from the recognizer's items found in the newest turn (older ones were read when
- * they were new), not refused or only offered:
- * - commitments and requests: one per owner, "all" being both of them; an owner the conversation does not
- *   name is left open;
- * - a meeting (a "group_plan" of the two of them) with a day or time said: for the one it was proposed to,
- *   who accepts or declines it like an invite.
+ * The items found in the newest turn (older ones were read when they were new) that may become a suggestion:
+ * commitments and requests not refused or only offered, and a meeting ("group_plan") with a day or time said.
  * A suggestion starts in the earliest message it is based on: the request a later "yes" answers is the same
  * suggestion, made only once. The day and time said become its date, from when that message was sent.
  */
-export function suggestionsOf(items: Item[], turns: Turn[], letters: Map<string, string>, timeZone = DEFAULT_ZONE): Suggestion[] {
-  const byLetter = new Map([...letters].map(([id, letter]) => [letter.toLowerCase(), id]));
+function candidatesOf(items: Item[], turns: Turn[], timeZone: string): Candidate[] {
   const newest = turns.at(-1)!.id;
-  const suggestions: Suggestion[] = [];
+  const candidates: Candidate[] = [];
   for (const item of items) {
     const meeting = item.kind === 'group_plan';
     if (!['commitment', 'request'].includes(item.kind) && !meeting) continue;
@@ -338,19 +358,40 @@ export function suggestionsOf(items: Item[], turns: Turn[], letters: Map<string,
     // A meeting's day and time may be only in its message ("Holnap 11:00-kor lemegyünk gym-be?")
     const when = spokenDate(deadline, sentAt, timeZone) ?? (meeting ? spokenDate(source.message.content, sentAt, timeZone) : null);
     if (meeting && !when && !deadline) continue; // a plan with no day or time is not a meeting yet
+    // The card shows a date it understood; one it did not stays in the title, as it was said
+    const title = `${item.task.trim()}${deadline && !when ? ` (${deadline})` : ''}`.slice(0, MAX_TITLE).trim();
+    candidates.push({ item, source, meeting, title, when });
+  }
+  return candidates;
+}
 
+/** The owners an item names, as people's ids: null if it names someone not here (never guessed). */
+function namedOwners(item: Item, letters: Map<string, string>): string[] | 'all' | null {
+  const byLetter = new Map([...letters].map(([id, letter]) => [letter.toLowerCase(), id]));
+  const owners = item.owner.map((letter) => letter.trim().toLowerCase());
+  if (owners.includes('all')) return 'all';
+  if (!owners.every((letter) => byLetter.has(letter))) return null;
+  return owners.map((letter) => byLetter.get(letter)!);
+}
+
+/**
+ * What the app suggests in a direct conversation (see candidatesOf):
+ * - commitments and requests: one per owner, "all" being both of them; an owner the conversation does not
+ *   name is left open;
+ * - a meeting of the two of them with a day or time said: for the one it was proposed to, who accepts or
+ *   declines it like an invite.
+ */
+export function suggestionsOf(items: Item[], turns: Turn[], letters: Map<string, string>, timeZone = DEFAULT_ZONE): Suggestion[] {
+  const suggestions: Suggestion[] = [];
+  for (const { item, source, meeting, title, when } of candidatesOf(items, turns, timeZone)) {
     let ownerIds: (string | null)[];
     if (meeting) {
       ownerIds = [[...letters.keys()].find((id) => id !== source.author) ?? null];
     } else {
-      const owners = item.owner.map((letter) => letter.trim().toLowerCase());
-      if (owners.includes('all')) ownerIds = [...letters.keys()];
-      else if (owners.length === 0) ownerIds = [null];
-      else if (owners.every((letter) => byLetter.has(letter))) ownerIds = owners.map((letter) => byLetter.get(letter)!);
-      else continue; // a letter of nobody here: never guess
+      const named = namedOwners(item, letters);
+      if (named === null) continue; // a letter of nobody here: never guess
+      ownerIds = named === 'all' ? [...letters.keys()] : named.length ? named : [null];
     }
-    // The card shows a date it understood; one it did not stays in the title, as it was said
-    const title = `${item.task.trim()}${deadline && !when ? ` (${deadline})` : ''}`.slice(0, MAX_TITLE).trim();
     for (const ownerId of new Set(ownerIds)) {
       const key = ownerId ?? 'none';
       if (suggestions.some((s) => s.sourceMessageId === source.message.id && s.itemKey === key)) continue;
@@ -366,6 +407,34 @@ export function suggestionsOf(items: Item[], turns: Turn[], letters: Map<string,
         meeting,
       });
     }
+  }
+  return suggestions.slice(0, MAX_SUGGESTIONS);
+}
+
+/**
+ * What the app suggests in a group (see candidatesOf): one suggestion for all the owners an item names, one
+ * part each. "all" is everyone but whoever said it ("Mindenki küldje el péntekig"); a meeting is for everyone
+ * else. An item that names nobody is not suggested here: in a group that is a question, not a guess.
+ */
+export function groupSuggestionsOf(items: Item[], turns: Turn[], letters: Map<string, string>, timeZone = DEFAULT_ZONE): GroupSuggestion[] {
+  const suggestions: GroupSuggestion[] = [];
+  for (const { item, source, meeting, title, when } of candidatesOf(items, turns, timeZone)) {
+    const others = [...letters.keys()].filter((id) => id !== source.author);
+    const named = meeting ? 'all' : namedOwners(item, letters);
+    if (named === null) continue;
+    const ownerIds = [...new Set(named === 'all' ? others : named)].sort();
+    if (!ownerIds.length) continue;
+    if (suggestions.some((s) => s.sourceMessageId === source.message.id && s.ownerIds.join() === ownerIds.join())) continue;
+    suggestions.push({
+      sourceMessageId: source.message.id,
+      title,
+      ownerIds,
+      // The database leaves it off the part of whoever asked, if they named themselves too
+      requestedBy: source.author,
+      due: when?.due ?? null,
+      hasTime: when?.hasTime ?? false,
+      meeting,
+    });
   }
   return suggestions.slice(0, MAX_SUGGESTIONS);
 }
@@ -429,17 +498,29 @@ Deno.serve(async (request: Request) => {
   if (!apiKey) return json({ error: 'AI suggestions are not set up on the server yet.' }, 503);
 
   let partner = '';
+  let group = '';
   let timeZone = DEFAULT_ZONE;
   try {
     const body = await request.json();
     partner = String(body?.partner ?? '');
+    group = String(body?.group ?? '');
     timeZone = zoneOf(body?.timeZone);
   } catch {
     // checked below
   }
-  if (!UUID.test(partner) || partner === me) return json({ error: 'Whose conversation?' }, 400);
+  const inGroup = !!group;
+  if (inGroup ? !UUID.test(group) : !UUID.test(partner) || partner === me) return json({ error: 'Whose conversation?' }, 400);
 
-  const conversation = `dm:${[me, partner].sort().join(':')}`;
+  // Everyone in it: the two people, or the group's members (my_groups lists only the caller's groups)
+  let people = [me, partner];
+  if (inGroup) {
+    const { data: groups } = await asCaller.rpc('my_groups');
+    const found = ((groups ?? []) as { group_id: string; member_ids: string[] }[]).find((row) => row.group_id === group);
+    if (!found) return json({ error: 'Whose conversation?' }, 400);
+    people = [...new Set([me, ...found.member_ids])];
+  }
+
+  const conversation = inGroup ? `group:${group}` : `dm:${[me, partner].sort().join(':')}`;
   const { data: allowed } = await asCaller.rpc('conversation_ai_allowed', { p_key: conversation });
   if (allowed !== true) return json({ suggested: 0, skipped: 'consent' });
 
@@ -448,7 +529,7 @@ Deno.serve(async (request: Request) => {
     .from('unified_threads')
     .select('id')
     .eq('owner_user_id', me)
-    .eq('external_thread_id', `user:${partner}`)
+    .eq('external_thread_id', inGroup ? `group:${group}` : `user:${partner}`)
     .maybeSingle();
   if (!thread) return json({ suggested: 0, skipped: 'no-new-message' });
   const { data: rows } = await asCaller
@@ -466,12 +547,13 @@ Deno.serve(async (request: Request) => {
   const language = languageOf(window.map((row) => row.content ?? ''));
   if (!PREFILTER[language].test(plain(window.at(-1)!.content ?? ''))) return json({ suggested: 0, skipped: 'prefilter' });
 
-  // Letters in the order they speak, then the one who has not yet; first names only
+  // Letters in the order they speak, then those who have not yet; first names only. Someone who wrote in the
+  // window but has left the group since keeps a letter, but cannot be named an owner (not a member).
   const letters = new Map<string, string>();
-  for (const id of [...window.map((row) => row.sender_user_id!), me, partner]) {
+  for (const id of [...window.map((row) => row.sender_user_id!), ...people]) {
     if (!letters.has(id)) letters.set(id, String.fromCharCode(65 + letters.size));
   }
-  const { data: profiles } = await asCaller.from('profiles').select('id, display_name').in('id', [me, partner]);
+  const { data: profiles } = await asCaller.from('profiles').select('id, display_name').in('id', [...letters.keys()]);
   const names = new Map(((profiles ?? []) as { id: string; display_name: string | null }[])
     .map((p) => [p.id, (p.display_name ?? '').trim().split(/\s+/)[0]] as [string, string])
     .filter(([, name]) => !!name));
@@ -485,6 +567,26 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   let suggested = 0;
+  if (inGroup) {
+    const members = new Set(people);
+    for (const suggestion of groupSuggestionsOf(answer.items, turns, letters, timeZone)) {
+      const ownerIds = suggestion.ownerIds.filter((id) => members.has(id));
+      if (!ownerIds.length) continue;
+      const { data: bundle, error } = await asServer.rpc('record_detected_group_commitment', {
+        p_actor_id: me,
+        p_source_message_id: suggestion.sourceMessageId,
+        p_title: suggestion.title,
+        p_owner_ids: ownerIds,
+        p_requested_by: members.has(suggestion.requestedBy) ? suggestion.requestedBy : null,
+        p_card_text: `${suggestion.meeting ? 'Suggested meeting' : 'Suggested commitment'}: ${suggestion.title}`,
+        p_due: suggestion.due,
+        p_has_time: suggestion.hasTime,
+      });
+      if (error) console.error('record_detected_group_commitment', error.message);
+      else if (bundle) suggested++;
+    }
+    return json({ suggested });
+  }
   for (const suggestion of suggestionsOf(answer.items, turns, letters, timeZone)) {
     const { data: id, error } = await asServer.rpc('record_detected_commitment', {
       p_actor_id: me,

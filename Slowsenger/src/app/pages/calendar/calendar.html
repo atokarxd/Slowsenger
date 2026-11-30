@@ -19,7 +19,7 @@
     <app-day-header [date]="selected()" />
 
     <div class="day-panel-scroll">
-      <app-commitment-stack [groups]="dayGroups()" [resetKey]="selectedDay()" />
+      <app-commitment-stack [groups]="dayGroups()" [resetKey]="selectedDay()" [revealDelay]="revealDelay()" />
     </div>
   </aside>
 

@@ -40,7 +40,8 @@
     color: rgba(255, 255, 255, 0.4);
 }
 
+// Flickering pixel blocks; the cards that take its place come in pixelated (PixelReveal)
 @mixin skeleton {
     height: 96px;
-    @include m.skeletonEffect(14px);
+    @include m.pixelSkeleton(14px);
 }
