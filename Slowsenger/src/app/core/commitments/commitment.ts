@@ -19,7 +19,7 @@ export interface CommitmentSource {
   authorName: string;
   sentByMe: boolean;
   text: string;
-  /** Id of the message (offline: the signed-in user's copy of it) and its thread; null if not found. */
+  /** Id of the message (the same for everyone in the conversation) and its thread; null if not found. */
   messageId: string | null;
   threadId: string | null;
 }

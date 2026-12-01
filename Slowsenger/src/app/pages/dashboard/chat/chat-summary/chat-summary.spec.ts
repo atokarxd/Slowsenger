@@ -6,17 +6,17 @@ import { AI_CONSENT_MISSING, ChatSummaryResult } from '../../../../core/supabase
 import { ChatSummary, unreadCount } from './chat-summary';
 
 describe('unreadCount', () => {
-  const message = (direction: 'inbound' | 'outbound', minute: number) =>
-    ({ direction, created_at: new Date(2026, 10, 23, 10, minute).toISOString() });
-  const items = [message('inbound', 0), message('outbound', 5), message('inbound', 10), message('inbound', 20)];
+  const message = (sender: string | null, minute: number) =>
+    ({ sender_user_id: sender, created_at: new Date(2026, 10, 23, 10, minute).toISOString() });
+  const items = [message('anna', 0), message('me', 5), message('anna', 10), message(null, 20)];
 
   it('counts the messages that came in after the chat was last read', () => {
-    expect(unreadCount(items, new Date(2026, 10, 23, 10, 5).toISOString())).toBe(2);
-    expect(unreadCount(items, new Date(2026, 10, 23, 10, 20).toISOString())).toBe(0); // read at the last one
+    expect(unreadCount(items, new Date(2026, 10, 23, 10, 5).toISOString(), 'me')).toBe(2);
+    expect(unreadCount(items, new Date(2026, 10, 23, 10, 20).toISOString(), 'me')).toBe(0); // read at the last one
   });
 
-  it('counts every message that came in, in a chat never read, and none of one\'s own', () => {
-    expect(unreadCount(items, null)).toBe(3);
+  it('counts every message that came in, cards too, in a chat never read, and none of one\'s own', () => {
+    expect(unreadCount(items, null, 'me')).toBe(3);
   });
 });
 

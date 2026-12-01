@@ -73,7 +73,7 @@ describe('Chat', () => {
     const data = TestBed.inject(SlowsengerDataService);
     const thread = { id: 't1', owner_user_id: 'me', external_thread_id: 'user:u2', title: 'Anna', last_message_at: null, created_at: '' };
     const row = (minute: number) => ({
-      id: `m${minute}`, thread_id: 't1', sender_user_id: 'u2', content: `${minute}`, direction: 'inbound',
+      id: `m${minute}`, conversation: 'dm:me:u2', sender_user_id: 'u2', content: `${minute}`,
       created_at: new Date(2026, 10, 23, 10, minute).toISOString(),
     });
     const rows = Array.from({ length: 32 }, (_, i) => row(i + 1)); // 10:01 … 10:32
@@ -130,17 +130,17 @@ describe('Chat', () => {
   describe('the recognizer', () => {
     const anna = { id: 'u2', name: 'Anna', username: 'anna', avatarUrl: 'anna.png' };
     const thread = { id: 't1', owner_user_id: 'me', external_thread_id: 'user:u2', title: 'Anna', last_message_at: null, created_at: '' };
-    const row = (id: string, sender: string | null, direction: 'inbound' | 'outbound', extra = {}) => ({
-      id, thread_id: 't1', sender_user_id: sender, content: id, direction, created_at: '2026-11-25T10:00:00.000Z', ...extra,
+    const row = (id: string, sender: string | null, extra = {}) => ({
+      id, conversation: 'dm:me:u2', sender_user_id: sender, content: id, created_at: '2026-11-25T10:00:00.000Z', ...extra,
     });
 
     beforeEach(async () => {
       const data = TestBed.inject(SlowsengerDataService);
       vi.spyOn(data, 'getOrCreateDirectThread').mockReturnValue(of(thread) as never);
       vi.spyOn(data, 'getMessages').mockReturnValue(of([
-        row('Megcsinálnád péntekig?', 'u2', 'inbound'),
-        row('card', null, 'inbound', { commitment_id: 'c1' }),
-        row('Igen', 'me', 'outbound'),
+        row('Megcsinálnád péntekig?', 'u2'),
+        row('card', null, { commitment_id: 'c1' }),
+        row('Igen', 'me'),
       ]) as never);
       vi.spyOn(data, 'getScheduledMessages').mockReturnValue(of([]));
       vi.spyOn(component as unknown as { subscribeToThread: () => void }, 'subscribeToThread').mockImplementation(() => undefined);
@@ -285,7 +285,7 @@ describe('Chat', () => {
       field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
       await fixture.whenStable();
       expect(send).toHaveBeenCalledWith(anna, 'Megyek!', {
-        sender_user_id: 'u2', created_at: '2026-11-18T10:01:00.000Z', preview: 'Jössz holnap?',
+        id: '1', sender_user_id: 'u2', created_at: '2026-11-18T10:01:00.000Z', preview: 'Jössz holnap?',
       });
       expect(replyBar()).toBeNull();
     });
@@ -348,6 +348,16 @@ describe('Chat', () => {
       const quote = fixture.nativeElement.querySelector('[data-message-id="3"] .reply-quote') as HTMLElement;
       expect(quote.textContent).toContain('Anna');
       expect(quote.textContent).toContain('Jössz holnap?');
+    });
+
+    it('finds the answered message by its id, and an older reply\'s by who wrote it and when', () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      component.showOriginal({ id: '2', sender_user_id: 'someone', created_at: 'other', preview: '' });
+      expect(component.flashedId()).toBe('2');
+      component.showOriginal({ sender_user_id: 'u2', created_at: '2026-11-18T10:01:00.000Z', preview: '' });
+      expect(component.flashedId()).toBe('1');
+      expect(scroll).toHaveBeenCalledTimes(2);
     });
   });
   describe('send later', () => {

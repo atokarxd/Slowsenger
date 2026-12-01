@@ -1,4 +1,4 @@
-// Stand-in for the Edge Function test (recognize-commitments.test.mjs).
+// Stand-in for the Edge Function tests (recognize-commitments.test.mjs, summarize-chat.test.mjs).
 // Stand-in for npm:@anthropic-ai/sdk: messages.create answers with globalThis.__anthropic(request)
 class APIError extends Error {}
 class AuthenticationError extends APIError {}

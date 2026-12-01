@@ -43,7 +43,7 @@ The users' personal data. One-to-one with the `auth.users` table; the `handle_ne
 
 ### 3. `unified_threads`
 
-Chat threads. Every user has their own copy of a conversation, a group conversation too.
+The conversation list. Everyone in a conversation (a group's too) has their own thread of it, with its title, label, read mark and when it was last written in; the messages themselves are stored once, in the conversation (`unified_messages`, `20261201_shared_messages.sql`).
 
 | Column | Type | Description |
 |--------|-------|--------|
@@ -53,6 +53,7 @@ Chat threads. Every user has their own copy of a conversation, a group conversat
 | `title` | `text` | The other person's name, or the group's |
 | `last_message_at` | `timestamptz` | Timestamp of the last message |
 | `created_at` | `timestamptz` | Thread creation |
+| `cleared_at` | `timestamptz` nullable | The owner deleted the conversation from their list at this moment (`clear_conversation`): the messages up to it are no longer shown to them, the others keep them. The thread stays out of the list until a later message |
 
 **Unique index**: `(owner_user_id, external_thread_id)`
 
@@ -60,19 +61,20 @@ Chat threads. Every user has their own copy of a conversation, a group conversat
 
 ### 4. `unified_messages`
 
-The messages of the threads. A sent message means one row in every copy of the conversation: `outbound` in the sender's thread, `inbound` in the recipient's (or in every other group member's). All copies have the same `created_at`.
+The messages, stored once in their conversation, with one id that is the same for everyone in it. The people of the conversation can read them (the two of a direct one, the members of a group); nobody writes them directly, only the database functions (`send_direct_message` and the others below). Whether a message is one's own follows from `sender_user_id`. Until `20261201_shared_messages.sql` every person had their own copy (`thread_id`, `direction`); the migration made one message of the copies and kept the old table as `unified_messages_before_20261201`, which the API cannot read.
 
 | Column | Type | Description |
 |--------|-------|--------|
 | `id` | `uuid` PK | Unique message identifier |
-| `thread_id` | `uuid` FK → `unified_threads.id` | The thread it belongs to |
+| `conversation` | `text` | `dm:{uuid}:{uuid}` (the two people, sorted) or `group:{the group's uuid}` |
 | `sender_user_id` | `uuid` nullable | The sender's UID; null: a card from the app itself (a suggestion of the recognizer) |
 | `content` | `text` | Message text (for a card or an attachment: its plain-text summary, for previews) |
-| `direction` | `text` (`inbound` \| `outbound`) | Incoming or outgoing |
 | `created_at` | `timestamptz` | Time sent |
 | `commitment_id` | `uuid` nullable, FK → `commitments.id` | Set: the message is a commitment card showing that commitment |
 | `attachment` | `jsonb` nullable | A GIF `{kind: 'gif', giphyId, title, url, width, height}` or a file `{kind: 'file', fileId, name, size, type}` (`fileId`: its path in the `chat-files` bucket) |
-| `reply_to` | `jsonb` nullable | The message it answers: `{sender_user_id, created_at, preview}` |
+| `reply_to` | `jsonb` nullable | The message it answers: `{id, sender_user_id, created_at, preview}`; it must be in the same conversation (replies made before the migration may have no `id`) |
+
+**Index**: `(conversation, created_at)`
 
 ---
 
@@ -134,7 +136,7 @@ Commitments made in a direct conversation, readable only by its two people, or i
 | `source_message_id`, `source_text`, `source_author_id` | | The message it comes from (for an invite: its card) |
 | `created_by`, `requested_by` | `uuid` | Who added it, who asked for it (null: taken on unasked) |
 | `pending_change` | `jsonb` nullable | A change waiting for acceptance |
-| `source_key` | `text` nullable, UNIQUE | A recognizer's suggestion: `<conversation>\|<author>\|<the message's time>\|<item>`, the same from either copy of the message, so the same thing is not suggested twice (in a group the item is the part's owner) |
+| `source_key` | `text` nullable, UNIQUE | A recognizer's suggestion: `<conversation>\|<author>\|<the message's time>\|<item>`, so the same thing is not suggested twice (in a group the item is the part's owner) |
 | `group_id` | `uuid` nullable, FK → `chat_groups.id` | Made in this group: its members read it too (null: a direct conversation; set null if the group goes) |
 | `bundle_id` | `uuid` nullable | Shared by the parts of a commitment with several owners, one part each |
 
@@ -178,7 +180,7 @@ Messages waiting to be sent later (`id`, `sender_user_id`, `recipient_user_id`: 
 auth.users (1) ──── (1) profiles
 auth.users (1) ──── (N) unified_threads
 auth.users (1) ──── (N) user_labels
-unified_threads (1) ──── (N) unified_messages
+unified_threads (N) ──── (N) unified_messages (by the conversation key, not a foreign key)
 unified_threads (1) ──── (0..1) thread_labels (N) ──── (1) user_labels
 unified_threads (1) ──── (0..1) thread_read_at
 commitments (1) ──── (N) commitment_events
@@ -193,7 +195,7 @@ auth.users (1) ──── (N) scheduled_messages
 
 ### `send_direct_message(p_recipient_id uuid, p_content text, p_reply_to jsonb, p_attachment jsonb)`
 
-Sends a message to a person or into a group the caller is in: atomically creates the threads that are missing and writes every copy (through the internal `deliver_message`). The reply reference and the attachment are cleaned to their allowed fields; a GIF must come from GIPHY, a file from the conversation's own folder.
+Sends a message to a person or into a group the caller is in: atomically creates the threads that are missing, moves the conversation up in everyone's list and writes the message once (through the internal `deliver_message`, which returns its id). A reply's message must be in the same conversation. The reply reference and the attachment are cleaned to their allowed fields; a GIF must come from GIPHY, a file from the conversation's own folder.
 
 ### Commitments
 
@@ -201,7 +203,7 @@ Sends a message to a person or into a group the caller is in: atomically creates
 
 ### Groups and nicknames
 
-`create_group_with_message` (a group of at least three, made with its first message; the same people reuse their group), `my_groups`, `leave_group` (the caller's copy goes; the last one out deletes the group), `set_nickname`. Helpers: `is_group_member`, `dm_key`, `in_conversation`.
+`create_group_with_message` (a group of at least three, made with its first message; the same people reuse their group), `my_groups`, `leave_group` (the caller's thread goes and they can no longer read the group; the last one out deletes the group with its messages), `clear_conversation(p_thread_id)` ("delete" in the caller's list: sets `cleared_at`, drops the thread's label and read mark; the others keep everything), `set_nickname`. Helpers: `is_group_member`, `dm_key`, `in_conversation`.
 
 ### Send later
 
@@ -209,11 +211,11 @@ Sends a message to a person or into a group the caller is in: atomically creates
 
 ### AI (`supabase/migrations/20261125_ai_features.sql`)
 
-`conversation_ai_allowed(p_key)`: whether everyone in a conversation of the caller (`dm:<id>:<id>` or `group:<id>`) has turned on AI suggestions; false for a conversation they are not in. `record_detected_commitment(...)`: a suggestion of the recognizer, as a proposal created by nobody (`origin = 'detected'`, `created_by` null), with the day and time said (`p_due`, `p_has_time`; `20261125_suggestion_dates.sql`), and a card from the app (`deliver_system_card`) in both copies of the conversation; returns null if it was suggested before (`source_key`). Only the server may call these two writers (`service_role`): a client cannot pass anything off as the recognizer's.
+`conversation_ai_allowed(p_key)`: whether everyone in a conversation of the caller (`dm:<id>:<id>` or `group:<id>`) has turned on AI suggestions; false for a conversation they are not in. `record_detected_commitment(...)`: a suggestion of the recognizer, as a proposal created by nobody (`origin = 'detected'`, `created_by` null), with the day and time said (`p_due`, `p_has_time`; `20261125_suggestion_dates.sql`), and a card from the app (`deliver_system_card`) in the conversation; the message must be in a direct conversation of the caller; returns null if it was suggested before (`source_key`). Only the server may call these two writers (`service_role`): a client cannot pass anything off as the recognizer's.
 
 ### Group commitments (`supabase/migrations/20261130_group_commitments.sql`)
 
-`send_group_commitment_invite(p_group_id, p_title, p_owner_ids, p_due, p_has_time, p_content)`: an invite into a group the caller is in, a part for each member named (the caller may name themselves), one card for all in the group; returns the `bundle_id`. `record_detected_group_commitment(...)`: the recognizer's suggestion in a group, a part per owner, a card from the app in every member's copy (`deliver_group_system_card`); returns null if every part had been suggested before; `service_role` only.
+`send_group_commitment_invite(p_group_id, p_title, p_owner_ids, p_due, p_has_time, p_content)`: an invite into a group the caller is in, a part for each member named (the caller may name themselves), one card for all in the group; returns the `bundle_id`. `record_detected_group_commitment(...)`: the recognizer's suggestion in a group, a part per owner, one card from the app in the group (`deliver_group_system_card`); returns null if every part had been suggested before; `service_role` only.
 
 ## Edge Functions (`supabase/functions`)
 

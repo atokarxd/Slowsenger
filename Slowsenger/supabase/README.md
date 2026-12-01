@@ -84,11 +84,28 @@ each, every member reads them), adds the invite into a group, and lets the recog
 Again the migration first: the new function calls `record_detected_group_commitment`, which only the new
 database has. Direct conversations work the same with either order.
 
+### One message stream per conversation (2026-12-01)
+`migrations/20261201_shared_messages.sql` stores each message once, in its conversation, with one id for
+everyone in it (until now every person had their own copy). The copies already there become one message
+each; the old table is kept as `unified_messages_before_20261201` (the API cannot read it). "Delete" in the
+list now only clears the conversation for whoever deletes it (`clear_conversation`).
+
+This one changes what the app and the functions read, so the old app and the new database do not work
+together (nor the other way round). Do the three steps right after one another; in between, chats may not
+load for a minute:
+1. Run the migration in the SQL editor (after `20261130_group_commitments.sql`).
+2. Deploy both `recognize-commitments` and `summarize-chat` again (Code → replace `index.ts` → Deploy).
+   With the CLI: `supabase functions deploy recognize-commitments` and `supabase functions deploy summarize-chat`.
+3. Push the app that reads the new model.
+
+Once everything works, the old table can go: `drop table public.unified_messages_before_20261201;`.
+
 
 ## Tests (no Docker, no Supabase project)
-`tests/` checks the database functions of the group commitments on an embedded Postgres (PGlite, with a
-Supabase-like auth stub; as an upgrade of the older schema and as a fresh `schema.sql`), and runs the Edge
-Function `recognize-commitments` in Node with stand-ins for Deno, Anthropic and Supabase:
+`tests/` checks the database functions of the group commitments and of the shared message stream on an
+embedded Postgres (PGlite, with a Supabase-like auth stub; as an upgrade of the older schema, with messages
+written the old way, and as a fresh `schema.sql`), and runs the Edge Functions `recognize-commitments` and
+`summarize-chat` in Node with stand-ins for Deno, Anthropic and Supabase:
 
 ```bash
 cd supabase/tests

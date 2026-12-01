@@ -49,6 +49,11 @@ export interface NicknameRow {
     updated_at: string;
 }
 
+/**
+ * A conversation in its owner's list: everyone in it has their own, with its title, label and read mark.
+ * external_thread_id is "user:<the other person's id>" or "group:<group id>". The messages are not in it but
+ * in the conversation (UnifiedMessageRow.conversation), once for everyone.
+ */
 export interface UnifiedThreadRow {
     id: string;
     owner_user_id: string;
@@ -56,14 +61,21 @@ export interface UnifiedThreadRow {
     title: string | null;
     last_message_at: string | null;
     created_at: string;
+    /**
+     * The owner cleared the conversation from their list ("delete") at this moment: the messages up to it
+     * are no longer shown to them (the others keep them). A message after it brings the conversation back.
+     */
+    cleared_at?: string | null;
 }
 
+/** A message, stored once in its conversation; the same id for everyone in it. */
 export interface UnifiedMessageRow {
     id: string;
-    thread_id: string;
+    /** "dm:<id>:<id>" or "group:<group id>": see conversationKey. */
+    conversation: string;
+    /** null: a card from the app itself. Whether it is one's own: sender_user_id is one's id. */
     sender_user_id: string | null;
     content: string;
-    direction: 'inbound' | 'outbound';
     created_at: string;
     /**
      * Set: the message is a commitment card (an invite, or a suggestion of the recognizer: those come from
@@ -77,10 +89,12 @@ export interface UnifiedMessageRow {
 }
 
 /**
- * The message a reply answers, as it was when answered: who wrote it, when (the same in every copy of it,
- * so each person finds it in their own thread), and the start of its text.
+ * The message a reply answers, as it was when answered: its id, who wrote it and when, and the start of its
+ * text (shown even if the message is no longer in sight).
  */
 export interface ReplyRef {
+    /** Left out by replies made before messages were stored once: those are found by sender and time. */
+    id?: string;
     sender_user_id: string;
     created_at: string;
     preview: string;

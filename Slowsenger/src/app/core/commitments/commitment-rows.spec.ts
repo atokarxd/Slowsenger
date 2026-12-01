@@ -43,7 +43,7 @@ describe('commitment rows', () => {
     const theirs = toCommitment(row(), people, 'anna').source;
     expect(theirs?.threadTitle).toBe('Me');
     expect(theirs?.sentByMe).toBe(true);
-    expect(theirs?.messageId).toBeNull(); // the creator's copy of the message
+    expect(theirs?.messageId).toBe('m1'); // the message is the same for both of them
   });
 
   it('keeps someone missing from the profiles as an unknown user', () => {

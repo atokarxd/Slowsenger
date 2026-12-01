@@ -120,8 +120,8 @@ export function toCommitment(row: CommitmentRow, people: PeopleLookup, myId: str
       authorName: person(row.source_author_id)?.name ?? '',
       sentByMe: row.source_author_id === myId,
       text: row.source_text,
-      // The creator's copy of the message: the other person cannot open it
-      messageId: row.created_by === myId ? row.source_message_id : null,
+      // Stored once in the conversation, so everyone in it can open it
+      messageId: row.source_message_id,
       threadId: null,
     },
     createdBy: row.created_by,

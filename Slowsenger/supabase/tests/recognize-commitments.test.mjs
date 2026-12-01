@@ -61,13 +61,13 @@ check('dm: at most three', dm([1, 2, 3, 4].map((n) => item({ owner: ['B'], task:
 // ─── The handler ───
 function query(result) {
   const q = { calls: [] };
-  for (const name of ['select', 'eq', 'order', 'limit', 'in']) q[name] = (...args) => { q.calls.push([name, ...args]); return q; };
+  for (const name of ['select', 'eq', 'gt', 'order', 'limit', 'in']) q[name] = (...args) => { q.calls.push([name, ...args]); return q; };
   q.maybeSingle = async () => result;
   q.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject);
   return q;
 }
 
-async function call(body, { groups, allowed = true, messages, items, serverRpc } = {}) {
+async function call(body, { groups, allowed = true, messages, items, serverRpc, clearedAt = null } = {}) {
   const rpcCalls = [];
   const queries = [];
   let excerpt = '';
@@ -85,7 +85,7 @@ async function call(body, { groups, allowed = true, messages, items, serverRpc }
         return { data: null };
       },
       from: (table) => {
-        const result = table === 'unified_threads' ? { data: { id: 'thread-1' } }
+        const result = table === 'unified_threads' ? { data: { cleared_at: clearedAt } }
           : table === 'unified_messages' ? { data: [...messages].reverse() }
           : { data: [{ id: ANNA, display_name: 'Anna Kovács' }, { id: BELA, display_name: 'Béla Nagy' }, { id: CILI, display_name: 'Cili' }] };
         const q = query(result);
@@ -109,7 +109,10 @@ const r1 = await call({ group: GROUP, timeZone: 'Europe/Budapest' }, {
 const recorded = r1.rpcCalls.find(([name]) => name === 'record_detected_group_commitment')?.[1];
 check('handler group: suggested once', r1.status === 200 && r1.body.suggested === 1, JSON.stringify(r1.body));
 check('handler group: consent asked for the group', r1.rpcCalls.some(([name, p]) => name === 'conversation_ai_allowed' && p.p_key === `group:${GROUP}`));
-check('handler group: reads the caller\'s copy of the group', r1.queries.some(([t, q]) => t === 'unified_threads' && q.calls.some((c) => c[0] === 'eq' && c[2] === `group:${GROUP}`)));
+check('handler group: only with the group in the caller\'s list', r1.queries.some(([t, q]) => t === 'unified_threads' && q.calls.some((c) => c[0] === 'eq' && c[2] === `group:${GROUP}`)));
+const reads = (r, table) => r.queries.filter(([t]) => t === table).flatMap(([, q]) => q.calls);
+check('handler group: reads the group\'s messages, once for everyone', reads(r1, 'unified_messages').some((c) => eq(c, ['eq', 'conversation', `group:${GROUP}`]))
+  && !reads(r1, 'unified_messages').some((c) => c[0] === 'gt'));
 check('handler group: records one bundle for both owners', recorded && eq(recorded.p_owner_ids, [BELA, CILI].sort()) && recorded.p_requested_by === ANNA
   && recorded.p_actor_id === ANNA && recorded.p_source_message_id === 'g2' && recorded.p_card_text === 'Suggested commitment: Send the slides', JSON.stringify(recorded));
 check('handler group: every member is a participant of the excerpt', r1.excerpt.includes('Participants: A (Béla), B (Anna), C (Cili)'), r1.excerpt.split('\n')[2]);
@@ -129,6 +132,10 @@ const r6 = await call({ partner: BELA }, { messages: dmMessages, items: [item({ 
 const dmRecorded = r6.rpcCalls.find(([name]) => name === 'record_detected_commitment')?.[1];
 check('handler dm: still one-to-one', r6.body.suggested === 1 && dmRecorded?.p_owner_id === BELA && dmRecorded?.p_requested_by === ANNA && dmRecorded?.p_item_key === BELA, JSON.stringify(r6.body));
 check('handler dm: consent for the pair', r6.rpcCalls.some(([n, p]) => n === 'conversation_ai_allowed' && p.p_key === `dm:${[ANNA, BELA].sort().join(':')}`));
+check('handler dm: reads the pair\'s messages', reads(r6, 'unified_messages').some((c) => eq(c, ['eq', 'conversation', `dm:${[ANNA, BELA].sort().join(':')}`])));
+const cleared = at(60);
+const r9 = await call({ partner: BELA }, { messages: dmMessages, items: [], clearedAt: cleared });
+check('handler: nothing from before the caller cleared the conversation', reads(r9, 'unified_messages').some((c) => eq(c, ['gt', 'created_at', cleared])));
 const r7 = await call({ partner: ANNA }, { messages: dmMessages, items: [] });
 check('handler dm: not with oneself', r7.status === 400);
 const r8 = await call({}, { messages: dmMessages, items: [] });

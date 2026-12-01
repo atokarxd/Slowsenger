@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { firstValueFrom, from, map, Observable } from 'rxjs';
 import { DEFAULT_AVATAR } from '../default-avatar';
-import { conversationKey, NICKNAME_MAX_LENGTH } from './conversation-key';
+import { conversationKey, NICKNAME_MAX_LENGTH, threadConversation } from './conversation-key';
 import { SupabaseService } from './supabase.service';
 import {
     AI_CONSENT_MISSING,
@@ -20,8 +20,8 @@ import {
     UserLabelRow,
 } from './supabase.types';
 
-const THREAD_COLUMNS = 'id, owner_user_id, external_thread_id, title, last_message_at, created_at';
-const MESSAGE_COLUMNS = 'id, thread_id, sender_user_id, content, direction, created_at, commitment_id, attachment, reply_to';
+const THREAD_COLUMNS = 'id, owner_user_id, external_thread_id, title, last_message_at, created_at, cleared_at';
+const MESSAGE_COLUMNS = 'id, conversation, sender_user_id, content, created_at, commitment_id, attachment, reply_to';
 const SCHEDULED_COLUMNS = 'id, sender_user_id, recipient_user_id, content, send_at, created_at';
 // Only these profile columns are readable for other users (see column grants in schema.sql).
 const PUBLIC_PROFILE_COLUMNS = 'id, display_name, username, avatar_url';
@@ -210,14 +210,19 @@ export class SlowsengerDataService {
         );
     }
 
-    getMessages(threadId: string): Observable<UnifiedMessageRow[]> {
-        return from(
-            this.supabase
-                .from('unified_messages')
-                .select(MESSAGE_COLUMNS)
-                .eq('thread_id', threadId)
-                .order('created_at', { ascending: true })
-        ).pipe(
+    /**
+     * The messages of a thread's conversation, oldest first; those up to the moment its owner cleared it
+     * are left out (the others in it still see them).
+     */
+    getMessages(thread: UnifiedThreadRow): Observable<UnifiedMessageRow[]> {
+        let query = this.supabase
+            .from('unified_messages')
+            .select(MESSAGE_COLUMNS)
+            .eq('conversation', threadConversation(thread));
+        if (thread.cleared_at) {
+            query = query.gt('created_at', thread.cleared_at);
+        }
+        return from(query.order('created_at', { ascending: true })).pipe(
             map(({ data, error }) => {
                 if (error) {
                     throw error;
@@ -325,27 +330,13 @@ export class SlowsengerDataService {
     getDirectMessages(targetUser: AppUserSummary): Observable<UnifiedMessageRow[]> {
         return from((async () => {
             const thread = await firstValueFrom(this.getOrCreateDirectThread(targetUser));
-            if (!thread) {
-                return [] as UnifiedMessageRow[];
-            }
-
-            const { data, error } = await this.supabase
-                .from('unified_messages')
-                .select(MESSAGE_COLUMNS)
-                .eq('thread_id', thread.id)
-                .order('created_at', { ascending: true });
-
-            if (error) {
-                throw error;
-            }
-
-            return (data ?? []) as UnifiedMessageRow[];
+            return firstValueFrom(this.getMessages(thread));
         })());
     }
 
     /**
-     * Sends a message to a person or into a group (the database writes everyone's copy); with replyTo, it
-     * answers that one (every copy carries the same reference).
+     * Sends a message to a person or into a group (the database stores it once, in the conversation); with
+     * replyTo, it answers that message, which must be in the same conversation.
      */
     sendDirectMessage(targetUser: AppUserSummary, content: string, replyTo: ReplyRef | null = null): Observable<void> {
         return this.send(targetUser, content, {
@@ -455,9 +446,9 @@ export class SlowsengerDataService {
     }
 
     /**
-     * Leaves a group: the signed-in user is no longer in it, and their own copy of it (its messages, label,
-     * read mark, messages waiting to be sent to it, their nickname there) is deleted. The others keep the
-     * group and its messages; the last one to leave deletes it.
+     * Leaves a group: the signed-in user is no longer in it (so they cannot read it any more), and their
+     * thread of it (its label and read mark), their messages waiting to be sent to it and their nickname
+     * there are deleted. The others keep the group and its messages; the last one to leave deletes it.
      */
     leaveGroup(group: AppUserSummary): Observable<void> {
         return from(this.supabase.rpc('leave_group', { p_group_id: group.id })).pipe(
@@ -553,9 +544,14 @@ export class SlowsengerDataService {
         })()).pipe(map(() => void 0));
     }
 
+    /**
+     * "Delete" in the signed-in user's list (clear_conversation): the conversation's messages so far are no
+     * longer shown to them, and its label and read mark go; the others keep everything. The thread stays,
+     * hidden from the list (isCleared) until something new is written in it.
+     */
     deleteThread(threadId: string): Observable<void> {
         return from(
-            this.supabase.from('unified_threads').delete().eq('id', threadId)
+            this.supabase.rpc('clear_conversation', { p_thread_id: threadId })
         ).pipe(map(({ error }) => { if (error) throw error; }));
     }
 

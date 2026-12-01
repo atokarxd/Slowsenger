@@ -524,18 +524,20 @@ Deno.serve(async (request: Request) => {
   const { data: allowed } = await asCaller.rpc('conversation_ai_allowed', { p_key: conversation });
   if (allowed !== true) return json({ suggested: 0, skipped: 'consent' });
 
-  // The caller's own copy of the conversation, read as them
+  // The conversation's messages, read as the caller: those since they last cleared it from their list
   const { data: thread } = await asCaller
     .from('unified_threads')
-    .select('id')
+    .select('cleared_at')
     .eq('owner_user_id', me)
     .eq('external_thread_id', inGroup ? `group:${group}` : `user:${partner}`)
     .maybeSingle();
   if (!thread) return json({ suggested: 0, skipped: 'no-new-message' });
-  const { data: rows } = await asCaller
+  let query = asCaller
     .from('unified_messages')
     .select('id, sender_user_id, content, created_at, commitment_id, attachment')
-    .eq('thread_id', thread.id)
+    .eq('conversation', conversation);
+  if (thread.cleared_at) query = query.gt('created_at', thread.cleared_at);
+  const { data: rows } = await query
     .order('created_at', { ascending: false })
     .limit(WINDOW * 3);
   const texts = ((rows ?? []) as MessageRow[]).filter(isText).reverse();

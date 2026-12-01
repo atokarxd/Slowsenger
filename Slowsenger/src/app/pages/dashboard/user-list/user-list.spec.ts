@@ -82,6 +82,19 @@ describe('UserList', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('leaves out a conversation deleted from the list until something is written in it again', async () => {
+    const cleared = { ...thread, last_message_at: '2026-11-24T10:00:00.000Z', cleared_at: '2026-11-24T10:00:00.000Z' };
+    data['getUnifiedThreads'].mockReturnValue(of([cleared]));
+    component.loadAllData();
+    await settle();
+    expect(host.querySelectorAll('.item-row').length).toBe(0);
+
+    data['getUnifiedThreads'].mockReturnValue(of([{ ...cleared, last_message_at: '2026-11-24T10:05:00.000Z' }]));
+    component.loadAllData();
+    await settle();
+    expect(host.querySelectorAll('.item-row').length).toBe(1);
+  });
+
   describe('live', () => {
     const wait = async () => {
       await new Promise((resolve) => setTimeout(resolve, 450));
@@ -91,8 +104,8 @@ describe('UserList', () => {
     it('reloads quietly, once for a burst, when messages come into the conversations', async () => {
       expect(realtime).not.toBeNull();
       const loads = data['getUnifiedThreads'].mock.calls.length;
-      realtime!({ new: { thread_id: 't9', direction: 'inbound' } });
-      realtime!({ new: { thread_id: 't9', direction: 'inbound' } });
+      realtime!({ new: { conversation: 'dm:lili:me' } });
+      realtime!({ new: { conversation: 'dm:lili:me' } });
       expect(component.isLoading()).toBe(false);
       await wait();
       expect(data['getUnifiedThreads'].mock.calls.length).toBe(loads + 1);
@@ -111,7 +124,7 @@ describe('UserList', () => {
       host.querySelector<HTMLElement>('.item-row')!.click();
       await settle();
       data['markThreadRead'].mockClear();
-      realtime!({ new: { thread_id: 't1', direction: 'inbound' } });
+      realtime!({ new: { conversation: 'dm:anna:me' } }); // the conversation of t1
       await wait();
       expect(data['markThreadRead']).toHaveBeenCalledWith('t1');
       expect(host.querySelector('.user-name.is-unread')).toBeNull();

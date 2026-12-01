@@ -5,6 +5,7 @@ import { firstValueFrom, forkJoin, map, Observable } from 'rxjs';
 import { NicknameService } from '../../../core/nicknames/nickname.service';
 import { SlowsengerDataService } from '../../../core/supabase/slowsenger-data.service';
 import { SupabaseService } from '../../../core/supabase/supabase.service';
+import { isCleared, threadConversation } from '../../../core/supabase/conversation-key';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AppUserSummary, UnifiedMessageRow, UserLabelRow } from '../../../core/supabase/supabase.types';
 import { DEFAULT_AVATAR } from '../../../core/default-avatar';
@@ -44,6 +45,8 @@ export class UserList {
 
   /** The thread of the conversation open beside the list: what comes into it is read at once. */
   private openThreadId: string | null = null;
+  /** The list's threads by the conversation they are of, to know which one a new message is in. */
+  private threadOf = new Map<string, string>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
 
@@ -165,7 +168,8 @@ export class UserList {
   /**
    * Every new message in the signed-in user's conversations (the database sends only those): the list
    * reloads quietly, so a conversation written in moves up and shows unread, and a new one (a group someone
-   * started, say) appears. Only with a session: the list is never shown without one.
+   * started, say) or one deleted from the list before appears. Only with a session: the list is never shown
+   * without one.
    */
   private async listenForMessages(): Promise<void> {
     const { data } = await this.supabase.getSession();
@@ -175,7 +179,8 @@ export class UserList {
       .channel('user-list:messages')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'unified_messages' }, (payload: { new: unknown }) => {
         const message = payload.new as UnifiedMessageRow;
-        if (message.thread_id === this.openThreadId) this.markAsRead(message.thread_id);
+        const threadId = this.threadOf.get(message.conversation);
+        if (threadId && threadId === this.openThreadId) this.markAsRead(threadId);
         this.scheduleRefresh();
       })
       .subscribe();
@@ -655,7 +660,9 @@ export class UserList {
         const profileMap = new Map(profiles.map(p => [p.id, p]));
         const groupMap = new Map(groups.map(g => [g.id, g]));
 
-        const users: ChatListItem[] = threads.map(thread => {
+        this.threadOf = new Map(threads.map(thread => [threadConversation(thread), thread.id]));
+        // A conversation its owner deleted stays out until someone writes in it again
+        const users: ChatListItem[] = threads.filter(thread => !isCleared(thread)).map(thread => {
           // Group threads are keyed as "group:<group id>"
           const group = groupMap.get(thread.external_thread_id.replace(/^group:/, ''));
           if (thread.external_thread_id.startsWith('group:') && group) {

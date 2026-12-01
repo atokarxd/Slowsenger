@@ -5,8 +5,8 @@ import { SlowsengerDataService } from './slowsenger-data.service';
 import { SupabaseService } from './supabase.service';
 import { AI_CONSENT_MISSING, AppUserSummary } from './supabase.types';
 
-// The online data service's calls of the database functions of supabase/migrations/20261124_chat_features.sql:
-// their names and parameters (tested in SQL on their own) must match these exactly.
+// The online data service's calls of the database functions of supabase/migrations/20261124_chat_features.sql
+// and 20261201_shared_messages.sql: their names and parameters (tested in SQL on their own) must match these.
 describe('SlowsengerDataService (Supabase calls)', () => {
   const me = '11111111-1111-4111-8111-111111111111';
   const anna: AppUserSummary = { id: '22222222-2222-4222-8222-222222222222', name: 'Anna Kovács', username: 'anna', avatarUrl: 'anna.png' };
@@ -43,6 +43,34 @@ describe('SlowsengerDataService (Supabase calls)', () => {
     const gif = { kind: 'gif' as const, giphyId: 'a', title: 'hi', url: 'https://media.giphy.com/a.gif', width: 200, height: 150 };
     await firstValueFrom(data.sendAttachment(anna, gif, 'GIF: hi'));
     expect(rpc).toHaveBeenLastCalledWith('send_direct_message', { p_recipient_id: anna.id, p_content: 'GIF: hi', p_attachment: gif });
+  });
+
+  it('reads a thread\'s messages from its conversation, those after the moment it was cleared', async () => {
+    const calls: unknown[][] = [];
+    const query: Record<string, (...args: unknown[]) => unknown> = {};
+    for (const name of ['select', 'eq', 'gt']) query[name] = (...args) => { calls.push([name, ...args]); return query; };
+    query['order'] = async () => ({ data: [], error: null });
+    (TestBed.inject(SupabaseService).client as unknown as { from: unknown }).from = (table: string) => { calls.push(['from', table]); return query; };
+    const thread = { id: 't1', owner_user_id: me, external_thread_id: `user:${anna.id}`, title: 'Anna', last_message_at: null, created_at: '' };
+
+    await firstValueFrom(data.getMessages(thread));
+    expect(calls).toContainEqual(['from', 'unified_messages']);
+    expect(calls).toContainEqual(['eq', 'conversation', `dm:${[me, anna.id].sort().join(':')}`]);
+    expect(calls.some(([name]) => name === 'gt')).toBe(false);
+
+    calls.length = 0;
+    await firstValueFrom(data.getMessages({ ...thread, external_thread_id: 'group:g1', cleared_at: '2026-12-01T10:00:00Z' }));
+    expect(calls).toContainEqual(['eq', 'conversation', 'group:g1']);
+    expect(calls).toContainEqual(['gt', 'created_at', '2026-12-01T10:00:00Z']);
+  });
+
+  it('deletes a conversation from the list by clearing it, and replies by the message\'s id', async () => {
+    await firstValueFrom(data.deleteThread('t1'));
+    expect(rpc).toHaveBeenLastCalledWith('clear_conversation', { p_thread_id: 't1' });
+    await firstValueFrom(data.sendDirectMessage(anna, 'Igen', { id: 'm1', sender_user_id: anna.id, created_at: 't', preview: 'Jössz?' }));
+    expect(rpc).toHaveBeenLastCalledWith('send_direct_message', {
+      p_recipient_id: anna.id, p_content: 'Igen', p_reply_to: { id: 'm1', sender_user_id: anna.id, created_at: 't', preview: 'Jössz?' },
+    });
   });
 
   it('starts a group and lists it with the others in it', async () => {

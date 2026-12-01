@@ -1,6 +1,7 @@
 // Group commitments (migrations/20261130_group_commitments.sql) on an embedded Postgres (PGlite) with a
 // Supabase-like auth stub: no Docker, no Supabase project. Two modes: upgrade (schema.sql before the group
-// section, then the migration twice) and fresh (all of schema.sql).
+// section, then the migration twice) and fresh (schema.sql up to the next migration, which stores each
+// message once: shared-messages.test.mjs checks the same flows after it).
 //   npm install && npm test        (in supabase/tests)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +11,10 @@ const DIR = process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url));
 const schema = readFileSync(`${DIR}/schema.sql`, 'utf8').replace(/create extension if not exists pgcrypto;/, '');
 const migration = readFileSync(`${DIR}/migrations/20261130_group_commitments.sql`, 'utf8');
 const GROUP_HEADING = '-- ═══ Group commitments';
+const NEXT_HEADING = '-- ═══ One message stream per conversation';
 const before = schema.slice(0, schema.indexOf(GROUP_HEADING));
-if (!schema.includes(migration.trim())) throw new Error('schema.sql does not end with the migration, verbatim');
+const upToNext = schema.slice(0, schema.indexOf(NEXT_HEADING));
+if (!upToNext.includes(migration.trim())) throw new Error('schema.sql does not have the migration, verbatim');
 
 const STUB = `
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -184,7 +187,7 @@ const upgrade = await setup(before);
 await upgrade.exec(migration);
 await upgrade.exec(migration); // running it again changes nothing
 await run('upgrade', upgrade);
-await run('fresh', await setup(schema));
+await run('fresh', await setup(upToNext));
 
 console.log(`${passed} passed, ${failures.length} failed`);
 for (const failure of failures) console.log('  FAIL ' + failure);

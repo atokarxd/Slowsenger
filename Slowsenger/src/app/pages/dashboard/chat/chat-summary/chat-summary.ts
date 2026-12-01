@@ -19,10 +19,12 @@ export type SummaryPhase = 'waiting' | 'open' | 'countdown';
 /** The summary itself: not asked for yet, on its way, there, refused for want of consent, or failed. */
 export type SummaryState = 'idle' | 'loading' | 'ready' | 'consent' | 'error';
 
-/** The messages that came in after since (every one, if the chat was never read). */
-export function unreadCount(items: readonly { direction: string; created_at: string }[], since: string | null): number {
+/** The messages that came in after since (every one, if the chat was never read): all but the viewer's own. */
+export function unreadCount(
+  items: readonly { sender_user_id: string | null; created_at: string }[], since: string | null, viewerId: string | null,
+): number {
   const from = since ? new Date(since).getTime() : -Infinity;
-  return items.filter((item) => item.direction === 'inbound' && new Date(item.created_at).getTime() > from).length;
+  return items.filter((item) => item.sender_user_id !== viewerId && new Date(item.created_at).getTime() > from).length;
 }
 
 /**

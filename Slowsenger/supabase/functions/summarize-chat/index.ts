@@ -4,8 +4,9 @@
 //
 // The app calls it when the panel opens ({ thread, since }: the caller's conversation and when they last
 // read it). It runs only if everyone in the conversation has turned on AI suggestions in their profile
-// (conversation_ai_allowed); otherwise it answers 403 { error: 'consent' }. It reads the messages as the
-// caller (their own copy, through row level security): at most the newest 300 since `since`.
+// (conversation_ai_allowed); otherwise it answers 403 { error: 'consent' }. It reads the conversation's
+// messages as the caller (row level security lets them read only their own conversations): at most the
+// newest 300 since `since`, and none from before they cleared it from their list.
 //
 // What goes to Anthropic: those messages' text and the senders' first names. The key stays here, as the
 // secret ANTHROPIC_API_KEY (the same one recognize-commitments uses).
@@ -139,18 +140,20 @@ Deno.serve(async (request: Request) => {
   const { data: allowed } = await asCaller.rpc('conversation_ai_allowed', { p_key: conversation });
   if (allowed !== true) return json({ error: 'consent' }, 403);
 
+  // The caller's thread of it: they have one in their list, and they see what came after they cleared it
   const { data: own } = await asCaller
     .from('unified_threads')
-    .select('id')
+    .select('cleared_at')
     .eq('owner_user_id', me)
     .eq('external_thread_id', thread)
     .maybeSingle();
   if (!own) return json({ error: 'No such conversation.' }, 404);
+  const from = [since, own.cleared_at].filter((at): at is string => !!at).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   let query = asCaller
     .from('unified_messages')
     .select('sender_user_id, content, created_at, commitment_id, attachment')
-    .eq('thread_id', own.id);
-  if (since) query = query.gt('created_at', since);
+    .eq('conversation', conversation);
+  if (from) query = query.gt('created_at', from);
   const { data: rows } = await query.order('created_at', { ascending: false }).limit(MAX_MESSAGES);
   const messages = ((rows ?? []) as MessageRow[]).reverse();
   if (!messages.some((row) => row.sender_user_id !== me && row.content?.trim())) {

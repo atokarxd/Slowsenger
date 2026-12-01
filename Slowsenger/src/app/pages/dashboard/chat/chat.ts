@@ -23,7 +23,9 @@ import {
   ReplyRef,
   ScheduledMessageRow,
   UnifiedMessageRow,
+  UnifiedThreadRow,
 } from '../../../core/supabase/supabase.types';
+import { threadConversation } from '../../../core/supabase/conversation-key';
 import { DATE_LOCALE, dayKey } from '../../../core/commitments/commitment';
 import { FileStore, MAX_FILE_BYTES, formatBytes } from '../../../core/files/file-store';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -103,7 +105,7 @@ interface ChatMessage {
   /** system: a card from the app itself (a suggestion of the recognizer), in the middle for both people. */
   type: 'incoming' | 'outgoing' | 'system';
   avatar?: string;
-  /** When it was sent: the same in every copy, so a reply finds it in any thread. */
+  /** When it was sent (a reply made before messages had one id for everyone finds it by this). */
   createdAt: string;
   /** Set: the message answers this one. */
   replyTo: ReplyRef | null;
@@ -222,6 +224,8 @@ export class Chat {
   readonly flashedId = signal<string | null>(null);
 
   private realtimeChannel: RealtimeChannel | null = null;
+  /** The signed-in user, as the open thread's owner: their messages are the outgoing ones. */
+  private viewerId: string | null = null;
   private messagesSubscription?: { unsubscribe(): void };
 
   constructor() {
@@ -283,14 +287,15 @@ export class Chat {
       this.messagesSubscription = this.data.getOrCreateDirectThread(user)
         .pipe(
           switchMap((thread) => {
-            this.subscribeToThread(thread.id, user);
-            return this.data.getMessages(thread.id);
+            this.viewerId = thread.owner_user_id;
+            this.subscribeToThread(thread, user);
+            return this.data.getMessages(thread);
           })
         )
         .subscribe({
           next: (items) => {
             this.messages.set(this.mapMessages(items, user, true));
-            this.unreadAtOpen.set(unreadCount(items, this.unreadSince()));
+            this.unreadAtOpen.set(unreadCount(items, this.unreadSince(), this.viewerId));
             this.isLoading.set(false);
             this.loadCardCommitments(items);
           },
@@ -326,12 +331,13 @@ export class Chat {
       const sender = user.members ? user.members.find((m) => m.id === item.sender_user_id) : user;
       // Nobody sent it: a card from the app itself
       const system = item.sender_user_id === null;
+      const mine = !system && item.sender_user_id === this.viewerId;
       return {
         id: item.id,
         text: item.content,
         time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        type: system ? 'system' : item.direction === 'outbound' ? 'outgoing' : 'incoming',
-        avatar: item.direction === 'inbound' && !system ? sender?.avatarUrl ?? DEFAULT_AVATAR : undefined,
+        type: system ? 'system' : mine ? 'outgoing' : 'incoming',
+        avatar: !mine && !system ? sender?.avatarUrl ?? DEFAULT_AVATAR : undefined,
         createdAt: item.created_at,
         replyTo: item.reply_to ?? null,
         commitmentId: item.commitment_id ?? null,
@@ -360,18 +366,20 @@ export class Chat {
     }
   }
 
-  private subscribeToThread(threadId: string, user: AppUserSummary): void {
+  /** New messages of the thread's conversation as they are written (the database sends them to its people). */
+  private subscribeToThread(thread: UnifiedThreadRow, user: AppUserSummary): void {
     this.cleanupRealtime();
+    const conversation = threadConversation(thread);
 
     this.realtimeChannel = this.supabaseService.client
-      .channel(`messages:${threadId}`)
+      .channel(`messages:${conversation}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'unified_messages',
-          filter: `thread_id=eq.${threadId}`,
+          filter: `conversation=eq.${conversation}`,
         },
         (payload) => {
           const msg = payload.new as UnifiedMessageRow;
@@ -379,7 +387,7 @@ export class Chat {
           this.messages.update((list) => [...list, ...this.mapMessages([msg], user)]);
           this.loadCardCommitments([msg]);
           // One of ours arriving may be a scheduled one that went out: it is not waiting any more
-          if (msg.direction === 'outbound' && this.scheduled().length) this.loadScheduled(user);
+          if (msg.sender_user_id === this.viewerId && this.scheduled().length) this.loadScheduled(user);
         }
       )
       .subscribe();
@@ -509,7 +517,10 @@ export class Chat {
 
   /** A reply's quote, clicked: the answered message comes into view and lights up for a moment. */
   showOriginal(ref: ReplyRef): void {
-    const original = this.messages().find((m) => m.senderId === ref.sender_user_id && m.createdAt === ref.created_at);
+    // By its id; a reply made before messages were stored once has none, and is found by sender and time
+    const original = ref.id
+      ? this.messages().find((m) => m.id === ref.id)
+      : this.messages().find((m) => m.senderId === ref.sender_user_id && m.createdAt === ref.created_at);
     const element = original && this.scrollContainer()?.nativeElement.querySelector(`[data-message-id="${original.id}"]`);
     if (!original || !element) {
       this.toast.show('That message is no longer in this chat.', 'info');
@@ -686,7 +697,7 @@ export class Chat {
     // A swiped bubble: this message answers it
     const answered = this.replyingTo();
     const replyTo: ReplyRef | null = answered?.senderId
-      ? { sender_user_id: answered.senderId, created_at: answered.createdAt, preview: answered.text }
+      ? { id: answered.id, sender_user_id: answered.senderId, created_at: answered.createdAt, preview: answered.text }
       : null;
     this.replyingTo.set(null);
 
