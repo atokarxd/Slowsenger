@@ -10,13 +10,14 @@ This folder is work stream "A" of the thesis. It is independent of the applicati
 | `data/hu_constructed.jsonl` | 14 short Hungarian chat excerpts. **Constructed test examples, not real data.** They cover the cases of the business rules. |
 | `data/split.json` | Development and held-out evaluation sides, split by conversation: a meeting or a chat appears on one side only. |
 | `annotation/GUIDE.md` | Annotation guide. |
-| `annotation/*_gold.jsonl` | The correct interpretation of each excerpt. **Currently a draft prepared by AI, awaiting manual review** (`verified: false`). |
+| `annotation/*_gold.jsonl` | The correct interpretation of each excerpt. Drafted by AI, then all 39 reviewed by hand (`verified: true`). |
 | `annotation/REVIEW.md` | A generated, readable view for the review. |
 | `scripts/ami_excerpts.py` | Cuts the excerpts out of the AMI manual annotations. |
 | `scripts/baseline.py` | Rule-based baseline (keywords and patterns). |
 | `scripts/llm_recognize.py` | An existing language model (Gemini, Claude or OpenAI GPT) on the same excerpts, with schema-bound output. |
 | `scripts/evaluate.py` | Metrics: false and missed suggestions; correctness of task, owner and deadline; number of human corrections; loss caused by the prefilter. |
-| `results/` | Predictions, metrics, and a per-item CSV for manual checking. |
+| `results/` | Predictions, metrics, and a per-item CSV for manual checking. Runs with the v2 prompt end in `-v2`. |
+| `RESULTS.md` | The measurements so far: the v1 prompt (6 November), the v2 prompt fixed on the development side, the held-out check, and Claude Haiku against Gemini Flash. |
 
 ## Running
 
@@ -44,6 +45,14 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -I scripts/llm_recognize.py --model gemini-3.6-flash  # the same with Gemini (free tier)
 .venv/bin/python -I scripts/llm_recognize.py --model gpt-6.1-sol    # the same with OpenAI
 python3 -I scripts/evaluate.py baseline llm-claude-haiku-5-5 llm-claude-haiku-5-5-prefiltered
+
+# The prompt is v2 by default (results end in -v2); --prompt v1 repeats the 6 November one.
+# Change the prompt on the development side only, then run the held-out side once:
+.venv/bin/python -I scripts/llm_recognize.py --split dev
+.venv/bin/python -I scripts/llm_recognize.py --split eval
+#    Gemini's free tier allows 5 requests a minute: the run stops with "Quota used up", and the same
+#    command continues where it stopped (--limit 4, a minute apart, stays under the limit).
+python3 -I scripts/evaluate.py baseline llm-claude-haiku-5-5 llm-claude-haiku-5-5-v2 llm-gemini-3.6-flash-v2
 
 # Regenerate the annotation review view
 python3 -I scripts/render_review.py

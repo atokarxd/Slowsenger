@@ -2,8 +2,8 @@
 
 This guide is for the manual annotation of the `research/annotation/*_gold.jsonl` files. Each excerpt has one line.
 
-> **The current labels are drafts prepared by AI** (`"label_source": "draft: AI assistant"`, `"verified": false`).
-> Only what you have reviewed by hand and set to `"verified": true` counts as an evaluation result.
+> **The labels started as drafts prepared by AI** (`"label_source": "draft: AI assistant"`). All 39 have since been
+> reviewed by hand and set to `"verified": true`. Only a label with `"verified": true` counts as an evaluation result.
 > If you correct something, rewrite the fields and give the reason in the `notes` field.
 
 ## Fields per excerpt
