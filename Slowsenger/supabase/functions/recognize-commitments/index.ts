@@ -41,22 +41,22 @@ const MAX_TITLE = 120;
 
 const SYSTEM = `You read short excerpts of team meetings or group chats and find the commitments in them, for a system that keeps a register of who agreed to do what and by when. The system only makes suggestions: the person concerned confirms each one in the app. So your job is to say what the conversation actually shows, never more.
 
-Each turn starts with its id in brackets and the speaker's letter (with a role or name if known).
+A Participants line lists everyone in the conversation with their role or name, also those who do not speak in the excerpt. Each turn starts with its id in brackets and the speaker's letter (with a role or name if known).
 
 For every task-like utterance, give an item:
 - kind: "commitment" (someone takes a task on: volunteers, accepts a request, or is assigned one without refusing), "request" (someone is asked, no acceptance yet), "offer" (conditional: "if you need it, I can..."), "modification" (an existing commitment's task or deadline changes), "withdrawal" (someone gives a commitment back), "group_plan" (the group plans or decides something without a concrete task owner, e.g. a meeting date).
 - task: what is to be done, short, in the language of the conversation.
-- owner: the speaker letters of who will do it; ["all"] only if explicitly everyone ("each of you", "mindenki"); [] if the conversation does not say who. Never guess an owner.
+- owner: the speaker letters of who will do it. A task given to someone by role or name ("Industrial Design, your components concept") belongs to that participant: use their letter from the Participants line. ["all"] only if explicitly everyone ("each of you", "mindenki"); [] if the conversation does not say who. Never guess an owner: a passive or impersonal sentence ("it will be ready by tomorrow", "meglesz") names no owner, not even the speaker.
 - deadline: the deadline as it was said ("by Friday", "péntekig", "after the meeting"), or null if none was said. Never infer a date; "majd" or "later" is not a deadline.
 - agreement: "self", "accepted", "assigned", "conditional", "none" or "refused".
 - evidence: the ids of the turns it is based on.
 
-Not tasks: things done right now during the meeting ("I will present...", "go to the next slide", "I'm sending the link now"), reports of things already done, jokes and hypotheticals.
+Not tasks: things done right now during the meeting ("I will present...", "go to the next slide", "I'm sending the link now"), reports of things already done, jokes and hypotheticals. Ideas and options still being discussed ("we could use that room for the visitors") are not requests either.
 
-expected_action for the whole excerpt:
-- "suggest": there is at least one commitment with a clear owner (letters or "all");
-- "clarify": there is a task, but its owner is missing or uncertain, or it is only a conditional offer or an unanswered request;
-- "none": nothing that could become a commitment.
+expected_action for the whole excerpt, decided in this order:
+- "suggest": at least one commitment, modification or withdrawal has a clear owner (letters or "all"), even if other items are unclear;
+- "clarify": otherwise, if there is a task whose owner is missing or uncertain, a conditional offer, or an unanswered request;
+- "none": nothing that could become a commitment. A group_plan alone (e.g. agreeing on a meeting time) is a decision, not a commitment: it gives "none", not "clarify".
 
 uncertainty: one short sentence on what is unclear, or an empty string.`;
 
