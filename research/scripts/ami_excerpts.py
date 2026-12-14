@@ -139,7 +139,11 @@ def meeting_info(root: Path) -> dict[str, dict]:
     info = {}
     for meeting in ET.parse(root / 'corpusResources' / 'meetings.xml').getroot():
         roles = {speaker.get('nxt_agent'): speaker.get('role') for speaker in meeting if speaker.get('role')}
-        info[meeting.get('observation')] = {'type': meeting.get('type'), 'roles': roles}
+        # Everyone in the meeting, also those who do not speak in an excerpt: a task given by role
+        # ("Industrial Design, your components concept") can only be tied to a letter through this
+        agents = sorted(speaker.get('nxt_agent') for speaker in meeting if speaker.get('nxt_agent'))
+        info[meeting.get('observation')] = {'type': meeting.get('type'), 'roles': roles,
+                                            'participants': {agent: roles.get(agent) for agent in agents}}
     return info
 
 
@@ -212,6 +216,7 @@ def cut(root: Path) -> list[dict]:
                     'summary_action': sentence,
                     **located,
                 },
+                'participants': meta['participants'],
                 'turns': excerpt_turns(acts, anchor - BEFORE, anchor + AFTER + 1),
             })
 
@@ -239,6 +244,7 @@ def cut(root: Path) -> list[dict]:
                     'unit': unit_kind,
                     'distance_to_nearest_summary_place': best_distance,
                 },
+                'participants': meta['participants'],
                 'turns': excerpt_turns(acts, best_start, best_start + CONTROL_LENGTH),
             })
     return excerpts

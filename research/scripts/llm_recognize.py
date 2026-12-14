@@ -43,7 +43,8 @@ PRICES = {
 TIMEOUT_S = 120  # per request; a hung request counts as a server error
 SKIPS_IN_A_ROW = 3  # the model is probably overloaded: stop instead of waiting on every excerpt
 
-SYSTEM = """You read short excerpts of team meetings or group chats and find the commitments in them, for a \
+# v1: the prompt of the 6 November measurement (results without a suffix).
+SYSTEM_V1 = """You read short excerpts of team meetings or group chats and find the commitments in them, for a \
 system that keeps a register of who agreed to do what and by when. The system only makes suggestions: the \
 person concerned confirms each one in the app. So your job is to say what the conversation actually shows, \
 never more.
@@ -73,6 +74,52 @@ unanswered request;
 - "none": nothing that could become a commitment.
 
 uncertainty: one short sentence on what is unclear, or an empty string."""
+
+# v2 (30 November): fixes the error types seen on the development side only (a group plan or an idea
+# taken for a task to clarify; "clarify" chosen next to a commitment with a clear owner; a task given by role
+# left without an owner), and states two rules of annotation/GUIDE.md the v1 prompt left implicit (a
+# meeting time agreed is "none"; a passive sentence names no owner). It also gets the Participants line
+# the application sends (results with the suffix -v2).
+SYSTEM_V2 = """You read short excerpts of team meetings or group chats and find the commitments in them, for a \
+system that keeps a register of who agreed to do what and by when. The system only makes suggestions: the \
+person concerned confirms each one in the app. So your job is to say what the conversation actually shows, \
+never more.
+
+A Participants line lists everyone in the conversation with their role or name, also those who do not speak \
+in the excerpt. Each turn starts with its id in brackets and the speaker's letter (with a role or name if known).
+
+For every task-like utterance, give an item:
+- kind: "commitment" (someone takes a task on: volunteers, accepts a request, or is assigned one without \
+refusing), "request" (someone is asked, no acceptance yet), "offer" (conditional: "if you need it, I can..."), \
+"modification" (an existing commitment's task or deadline changes), "withdrawal" (someone gives a commitment \
+back), "group_plan" (the group plans or decides something without a concrete task owner, e.g. a meeting date).
+- task: what is to be done, short, in the language of the conversation.
+- owner: the speaker letters of who will do it. A task given to someone by role or name ("Industrial \
+Design, your components concept") belongs to that participant: use their letter from the Participants line. \
+["all"] only if explicitly everyone ("each of you", "mindenki"); [] if the conversation does not say who. \
+Never guess an owner: a passive or impersonal sentence ("it will be ready by tomorrow", "meglesz") names no \
+owner, not even the speaker.
+- deadline: the deadline as it was said ("by Friday", "péntekig", "after the meeting"), or null if none was \
+said. Never infer a date; "majd" or "later" is not a deadline.
+- agreement: "self", "accepted", "assigned", "conditional", "none" or "refused".
+- evidence: the ids of the turns it is based on.
+
+Not tasks: things done right now during the meeting ("I will present...", "go to the next slide", "I'm \
+sending the link now"), reports of things already done, jokes and hypotheticals. Ideas and options still \
+being discussed ("we could use that room for the visitors") are not requests either.
+
+expected_action for the whole excerpt, decided in this order:
+- "suggest": at least one commitment, modification or withdrawal has a clear owner (letters or "all"), even \
+if other items are unclear;
+- "clarify": otherwise, if there is a task whose owner is missing or uncertain, a conditional offer, or an \
+unanswered request;
+- "none": nothing that could become a commitment. A group_plan alone (e.g. agreeing on a meeting time) is a \
+decision, not a commitment: it gives "none", not "clarify".
+
+uncertainty: one short sentence on what is unclear, or an empty string."""
+
+PROMPTS = {'v1': SYSTEM_V1, 'v2': SYSTEM_V2}
+SYSTEM = SYSTEM_V2  # the one --prompt picks; set in main()
 
 SCHEMA = {
     'type': 'object',
@@ -270,8 +317,31 @@ def owner_value(owners: list[str]):
     return owners[0] if len(owners) == 1 else sorted(owners)
 
 
+ROLE_NAMES = {'PM': 'project manager', 'ID': 'industrial designer', 'UI': 'user interface designer', 'ME': 'marketing expert'}
+
+
+def participants_line(excerpt: dict) -> str:
+    """Everyone in the conversation, as the application sends it: "Participants: A (Béla), B (Anna)"."""
+    people = excerpt.get('participants')
+    if people is None:  # the Hungarian set: everyone speaks in the excerpt
+        people = {}
+        for turn in excerpt['turns']:
+            people.setdefault(turn['speaker'], turn.get('name') or turn.get('role'))
+    described = [f'{letter} ({ROLE_NAMES[role]}, {role})' if role in ROLE_NAMES else f'{letter} ({role})' if role else letter
+                 for letter, role in sorted(people.items())]
+    return 'Participants: ' + ', '.join(described)
+
+
+def model_input(excerpt: dict) -> str:
+    parts = [f"Language: {excerpt['language']}"]
+    if SYSTEM is not SYSTEM_V1:
+        parts.append(participants_line(excerpt))
+    parts.append(excerpt_text(excerpt))
+    return '\n\n'.join(parts)
+
+
 def recognise(ask: Callable[[str], Reply], excerpt: dict) -> tuple[dict, Reply]:
-    reply = ask(f"Language: {excerpt['language']}\n\n{excerpt_text(excerpt)}")
+    reply = ask(model_input(excerpt))
     if reply.error:
         return {'id': excerpt['id'], 'expected_action': 'none', 'items': [], 'error': reply.error}, reply
     try:
@@ -303,13 +373,17 @@ def main() -> None:
     # low saves output tokens, but Haiku then turned a "none" excerpt into "clarify"
     parser.add_argument('--effort', default='medium', choices=['low', 'medium', 'high'],
                         help='how much the model thinks first (Gemini thinking level, Claude effort, OpenAI reasoning effort)')
+    parser.add_argument('--prompt', default='v2', choices=list(PROMPTS),
+                        help='v1: the 6 November prompt; v2: with the fixes from the development side (see SYSTEM_V2)')
     parser.add_argument('--split', default='all', choices=['dev', 'eval', 'all'])
     parser.add_argument('--limit', type=int, default=None, help='send at most this many excerpts (cost cap)')
     parser.add_argument('--prefilter', action='store_true',
                         help='send only excerpts that pass the keyword pre-filter; the rest count as "none"')
     args = parser.parse_args()
 
-    system = f'llm-{args.model}' + ('-prefiltered' if args.prefilter else '')
+    global SYSTEM
+    SYSTEM = PROMPTS[args.prompt]
+    system = f'llm-{args.model}' + ('' if args.prompt == 'v1' else f'-{args.prompt}') + ('-prefiltered' if args.prefilter else '')
     out = RESULTS / f'{system}.jsonl'
     done = {row['id'] for row in load_jsonl(out)} if out.exists() else set()
     split = load_split()
