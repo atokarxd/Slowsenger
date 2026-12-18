@@ -100,12 +100,34 @@ load for a minute:
 
 Once everything works, the old table can go: `drop table public.unified_messages_before_20261201;`.
 
+### Administration (2026-12-18)
+`migrations/20261218_administration.sql` adds the administration of `docs/ADMINISTRATION.md`: reports,
+alerts, the log, bans, warnings and the statistics, all through database functions. The Edge Function
+`functions/moderate-alert/index.ts` writes the alerts' AI summary (Claude Haiku 5.5, the same
+`ANTHROPIC_API_KEY`).
+1. Run the migration in the SQL editor (after `20261201_shared_messages.sql`).
+2. Deploy `moderate-alert` like the others (Deploy a new function → `moderate-alert` → paste → deploy, "Verify
+   JWT" on). With the CLI: `supabase functions deploy moderate-alert`.
+3. Make yourself an administrator, in the SQL editor (nobody can from the app):
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
+   ```
+4. Push the app.
+
+The app works with the database before or after the migration: until it runs, nobody is an administrator,
+visits are not counted, and reporting says the administration is not set up on the server yet. Without `moderate-alert` the alerts keep
+the summary "being written".
+
+Signing out everywhere and banning end the person's sessions in Supabase Auth, and a ban stops the sign-in
+(`auth.users.banned_until`). An access token the person already has stays valid until it expires (at most
+an hour, Auth's JWT expiry); then they are out.
 
 ## Tests (no Docker, no Supabase project)
-`tests/` checks the database functions of the group commitments and of the shared message stream on an
-embedded Postgres (PGlite, with a Supabase-like auth stub; as an upgrade of the older schema, with messages
-written the old way, and as a fresh `schema.sql`), and runs the Edge Functions `recognize-commitments` and
-`summarize-chat` in Node with stand-ins for Deno, Anthropic and Supabase:
+`tests/` checks the database functions of the group commitments, of the shared message stream and of the
+administration on an embedded Postgres (PGlite, with a Supabase-like auth stub; as an upgrade of the older
+schema, with messages written the old way, and as a fresh `schema.sql`), and runs the Edge Functions
+`recognize-commitments`, `summarize-chat` and `moderate-alert` in Node with stand-ins for Deno, Anthropic and
+Supabase:
 
 ```bash
 cd supabase/tests

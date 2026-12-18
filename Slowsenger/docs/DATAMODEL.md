@@ -167,6 +167,23 @@ A nickname someone has in a conversation, seen by everyone in it.
 
 Messages waiting to be sent later (`id`, `sender_user_id`, `recipient_user_id`: a person or a group, `content`, `send_at`, `created_at`). Only their sender sees, adds (with `send_at` in the future) and cancels them; `deliver_due_messages` sends them every minute (pg_cron).
 
+### 13. Administration (`supabase/migrations/20261218_administration.sql`, `docs/ADMINISTRATION.md`)
+
+Nobody reads or writes these tables through the API (row level security on, every privilege revoked): only the database functions below, which check who may take each step and that a reason is given.
+
+| Table | What it holds |
+|--------|--------|
+| `admins` | Who is an administrator (`user_id`). Made only in the SQL editor |
+| `admin_reports` | A report: `reporter_id`, `reported_user_id`, `conversation`, the last 10 messages of the conversation before it (`message_ids`), `reason` (10–300 characters) |
+| `admin_alerts` | What the administrators are told about a person: `status` (new, opened, dismissed, actioned), `category`, `severity`, the AI's `summary` (no names, no quotes), `report_ids`, `signals`, `message_ids`; `news_at` (something new came in) and `summarized_at` (what the summary covers). One open alert per person (a partial unique index) |
+| `admin_log` | Every administrative step: `admin_id`, `action`, `target_user_id`, `alert_id`, `reason`, a ban's `until`, `at`. No foreign keys, and a trigger refuses every change and deletion |
+| `admin_bans` | A ban: `user_id`, `until` (null: for good), `reason`, `banned_by` |
+| `admin_notices` | A warning, shown once to the person on their next page (`seen`) |
+| `daily_activity` | Who was active on a day (Hungarian time): only to count them; kept for 30 days |
+| `page_visits` | Visits by day and page, without the person |
+| `ban_notice_tries` | The sign-in page's questions about a ban, by e-mail: 5 in 15 minutes per account |
+| `admin_settings` | One row: when the AI key expires (`ai_key_expires`), as an administrator entered it |
+
 ### Storage buckets
 
 - `avatars` (public): profile pictures, `{user uuid}/avatar.{ext}`.
@@ -217,6 +234,14 @@ Sends a message to a person or into a group the caller is in: atomically creates
 
 `send_group_commitment_invite(p_group_id, p_title, p_owner_ids, p_due, p_has_time, p_content)`: an invite into a group the caller is in, a part for each member named (the caller may name themselves), one card for all in the group; returns the `bundle_id`. `record_detected_group_commitment(...)`: the recognizer's suggestion in a group, a part per owner, one card from the app in the group (`deliver_group_system_card`); returns null if every part had been suggested before; `service_role` only.
 
+### Administration (`supabase/migrations/20261218_administration.sql`)
+
+For everyone: `i_am_admin()`; `report_person(p_reported_user_id, p_conversation, p_reason)` (someone of a conversation the caller is in too, with the last 10 messages; returns the alert it went into); `take_my_notices()`; `record_visit(p_page)` (signed out too); `ban_notice(p_email, p_password)` (until when and why, only with the account's own password, checked with pgcrypto's `crypt`).
+
+For administrators (each checks it, through `admin_require`): `admin_alert_list()` (files the signals of the last 30 days first: 5 or more people written to first within 60 minutes, the same text of 20 characters or more into 5 or more conversations within 24 hours), `admin_open_details(p_alert_id, p_reason)`, `admin_act(p_alert_id, p_action, p_reason, p_ban_days)` (dismiss, warn, sign-out-everywhere, ban; all but dismissing only after the details were opened, and never on oneself), `admin_lift_ban`, `admin_log_entries`, `admin_stats`, `admin_system`, `admin_set_ai_key_expiry`. Signing out everywhere and banning delete the person's rows of `auth.sessions` and `auth.refresh_tokens`; a ban also sets `auth.users.banned_until`, which Supabase Auth checks at every sign-in and token refresh.
+
+For the AI summary: `may_summarize_alert(p_alert_id)` (an administrator, or someone who reported in the alert); `admin_alert_material` and `admin_write_summary` (`service_role` only).
+
 ## Edge Functions (`supabase/functions`)
 
 | Function | Called by | What it does |
@@ -224,6 +249,7 @@ Sends a message to a person or into a group the caller is in: atomically creates
 | `giphy-search` | the GIF picker | Searches GIPHY with the server's key (secret `GIPHY_API_KEY`) |
 | `recognize-commitments` | the sender's app, after each sent message, direct or in a group (with the user's time zone) | If everyone has turned on AI suggestions: the research prefilter, then Claude Haiku 5.5 with the research prompt over the last 12 messages; each commitment, request or meeting with a day or time in the new message becomes a suggestion (`record_detected_commitment`; in a group one with a part per owner, `record_detected_group_commitment`), dated by what was said (spoken-date). Secret `ANTHROPIC_API_KEY` |
 | `summarize-chat` | the chat's summary panel | If everyone has turned on AI suggestions: Claude Haiku 5.5 sums up the messages since the chat was last read (3–6 points, commitments, decisions). Secret `ANTHROPIC_API_KEY` |
+| `moderate-alert` | the reporter's app after a report, and the alerts page for alerts with news | Claude Haiku 5.5 gives an alert's category, severity and a neutral summary without names or quotes, from the reasons of the reports, the signals and the person's own messages in it (`admin_alert_material`, `admin_write_summary`). Without the key, or when the AI gives no summary, the offline app's rules (`moderate()`, copied verbatim). Secret `ANTHROPIC_API_KEY` |
 
 ### `get_my_profile()`
 
