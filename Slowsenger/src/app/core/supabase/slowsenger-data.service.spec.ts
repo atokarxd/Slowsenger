@@ -99,6 +99,26 @@ describe('SlowsengerDataService (Supabase calls)', () => {
     await expect(firstValueFrom(data.scheduleMessage(anna, 'x', new Date(Date.now() - 1000)))).rejects.toThrow('future');
     expect(data.sendsLaterOnlyWhileOpen).toBe(false);
   });
+
+  it('tells a banned person until when, why and where to appeal (supabase/migrations/20261218_administration.sql)', async () => {
+    const auth = TestBed.inject(SupabaseService).client.auth as unknown as Record<string, unknown>;
+    const banned = { message: 'User is banned', code: 'user_banned', status: 400 };
+    auth['signInWithPassword'] = async () => ({ data: {}, error: banned });
+    rpc.mockImplementation(async (name: string) => ({ data: name === 'ban_notice' ? { until: null, reason: 'Threatened someone' } : null, error: null }));
+    await expect(firstValueFrom(data.signIn(' Anna@Example.com ', 'secret'))).rejects.toThrow(
+      'This account is suspended. Reason: Threatened someone. You can appeal by e-mail: appeal@slowsenger.local');
+    expect(rpc).toHaveBeenLastCalledWith('ban_notice', { p_email: 'anna@example.com', p_password: 'secret' });
+
+    // The reason only for the right password: without it, that the account is suspended, and where to appeal
+    rpc.mockImplementation(async () => ({ data: null, error: null }));
+    await expect(firstValueFrom(data.signIn('anna@example.com', 'secret'))).rejects.toThrow(/^This account is suspended\. You can appeal/);
+
+    const wrong = { message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 };
+    auth['signInWithPassword'] = async () => ({ data: {}, error: wrong });
+    rpc.mockClear();
+    await expect(firstValueFrom(data.signIn('anna@example.com', 'guess'))).rejects.toBe(wrong);
+    expect(rpc).not.toHaveBeenCalled();
+  });
 });
 
 // The AI's Edge Functions (supabase/functions/recognize-commitments, summarize-chat) and the consent of

@@ -47,8 +47,6 @@ span,
 
     span:nth-child(#{$i}) {
         backdrop-filter: blur($blur);
-        -webkit-backdrop-filter: blur($blur);
-        -webkit-mask-image: $mask;
         mask-image: $mask;
     }
 }
@@ -57,6 +55,5 @@ span,
 :host::after {
     content: '';
     background: linear-gradient(var(--towards-content), color-mix(in srgb, #{$color} #{$tint}, transparent), transparent);
-    -webkit-mask-image: linear-gradient(var(--towards-content), #000 75%, transparent);
     mask-image: linear-gradient(var(--towards-content), #000 75%, transparent);
 }

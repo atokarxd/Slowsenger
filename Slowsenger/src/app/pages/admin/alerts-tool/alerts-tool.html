@@ -1,0 +1,212 @@
+<header class="tool-head">
+  <div>
+    <h2>Alerts</h2>
+    <p class="lead">From reports and warning signs. At first only a neutral summary: who it is about opens with a
+      reason, and goes into the log.</p>
+  </div>
+</header>
+
+<!-- The big pixel fades out over the alerts coming in; the first time they pixel-reveal -->
+<div class="body">
+  @if (alerts(); as alerts) {
+    <div class="alerts" [class.has-selection]="selected()" appPixelReveal pixelRevealTargets=".filter, .item, .empty">
+      <!-- Narrow: back from an alert, the list slides in from the left (once, see cameBack) -->
+      <section class="list" aria-label="Alerts" [class.is-back]="cameBack()" (animationend)="listMoved($event)">
+        <!-- Open or closed: the light pill slides to the one chosen; the counts roll -->
+        <div class="filter" role="group" aria-label="Which alerts" [class.is-closed]="showClosed()">
+          <button type="button" [class.is-on]="!showClosed()" [attr.aria-pressed]="!showClosed()" (click)="showList(false)">
+            Open <app-rolling-value class="count" [value]="openAlerts().length" />
+          </button>
+          <button type="button" [class.is-on]="showClosed()" [attr.aria-pressed]="showClosed()" (click)="showList(true)">
+            Closed <app-rolling-value class="count" [value]="closedAlerts().length" />
+          </button>
+        </div>
+
+        <!-- The open and the closed list take turns in one place -->
+        <div class="list-swap">
+          @for (closed of [showClosed()]; track closed) {
+            <div animate.enter="swap-in" animate.leave="swap-out">
+              <div>
+                @if (shown().length) {
+                  <ul class="items">
+                    @for (alert of shown(); track alert.id; let i = $index) {
+                      <!-- A new one rises in (one after the other), one that went over to the other list folds away -->
+                      <li animate.enter="item-in" animate.leave="item-out" [style.--i]="i">
+                        <div>
+                          <button type="button" class="item" [class.is-selected]="alert.id === selectedId()"
+                            [class.is-new]="alert.status === 'new'" [attr.aria-current]="alert.id === selectedId() ? 'true' : null"
+                            (click)="select(alert.id)">
+                            <span class="item-top">
+                              <span class="severity" [attr.data-severity]="alert.severity">{{ severities[alert.severity] }}</span>
+                              <span class="category">{{ categories[alert.category] }}</span>
+                              <span class="time">{{ moment(alert.updated_at) }}</span>
+                            </span>
+                            <span class="item-summary">{{ alert.summary }}</span>
+                            <span class="item-foot">{{ sources(alert) }} · {{ statuses[alert.status] }}</span>
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="empty">{{ closed ? 'No closed alerts.' : 'Nothing to look at: no open alerts.' }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="detail" aria-label="The alert">
+        <!-- Another alert comes in afresh: rising beside the list, sliding in from the right on its own -->
+        @for (alert of selected() ? [selected()!] : []; track alert.id) {
+          <div class="detail-body" animate.enter="detail-in">
+            <button type="button" class="back" (click)="select(null)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+              Alerts
+            </button>
+
+            <div class="card summary">
+              <p class="summary-top">
+                <span class="severity" [attr.data-severity]="alert.severity">{{ severities[alert.severity] }}</span>
+                <span>{{ categories[alert.category] }}</span>
+                <!-- Rolls on as the alert moves on: new, opened, then dismissed or actioned -->
+                <app-rolling-value class="status" [value]="statusStep[alert.status]" [text]="statuses[alert.status]" />
+              </p>
+              <p class="summary-text">{{ alert.summary }}</p>
+              <ul class="sources">
+                @if (alert.reports) {
+                  <li>{{ alert.reports === 1 ? '1 report' : alert.reports + ' reports' }} by people in the conversation</li>
+                }
+                @for (kind of alert.signals; track kind) {
+                  <li>Signal: {{ signalNames[kind] }}</li>
+                }
+              </ul>
+              <p class="note">First {{ moment(alert.created_at) }} · last news {{ moment(alert.updated_at) }}.
+                The summary is the AI's; it never acts on its own.</p>
+            </div>
+
+            <!-- Opened: what was hidden pixel-reveals, card after card, as content that has just loaded -->
+            @if (details(); as details) {
+              <div class="card person" appPixelReveal>
+                <img class="avatar" [src]="details.person.avatarUrl" alt="">
+                <div class="person-text">
+                  <h3>{{ details.person.name }}</h3>
+                  <span class="username">&#64;{{ details.person.username }}</span>
+                  @if (details.ban; as ban) {
+                    <span class="banned" animate.enter="is-entering">Banned {{ until(ban.until) }}. Reason: {{ ban.reason }}</span>
+                  }
+                </div>
+              </div>
+
+              @if (details.reasons.length) {
+                <div class="card" appPixelReveal [pixelRevealDelay]="60">
+                  <h3>Why they were reported</h3>
+                  <ul class="reasons">
+                    @for (reason of details.reasons; track reason.at) {
+                      <li>
+                        <p>{{ reason.reason }}</p>
+                        <span class="note">{{ reason.reporterName }}, {{ moment(reason.at) }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @for (conversation of details.conversations; track conversation.key; let i = $index) {
+                <div class="card conversation" appPixelReveal [pixelRevealDelay]="120 + 60 * i">
+                  <h3>{{ conversation.title }}</h3>
+                  <ol class="messages">
+                    @for (message of conversation.messages; track message.id) {
+                      <li class="message" [class.is-theirs]="message.byPerson">
+                        <span class="message-top"><span class="sender">{{ message.senderName }}</span>
+                          <span class="note">{{ moment(message.at) }}</span></span>
+                        <p>{{ message.text }}</p>
+                      </li>
+                    }
+                  </ol>
+                </div>
+              }
+
+              <div class="card actions" appPixelReveal [pixelRevealDelay]="120 + 60 * details.conversations.length">
+                <h3>What to do</h3>
+                <!-- The steps and the reason for one take turns: the one folds away, the other unfolds -->
+                <div class="swap">
+                  @if (asking(); as asking) {
+                    <div animate.enter="swap-in" animate.leave="swap-out">
+                      <div class="turn">
+                        @if (asking === 'ban') {
+                          <div class="ban-length" role="radiogroup" aria-label="How long">
+                            @for (choice of banChoices; track choice.name) {
+                              <button type="button" role="radio" [attr.aria-checked]="banDays() === choice.days"
+                                [class.is-on]="banDays() === choice.days" (click)="banDays.set(choice.days)">{{ choice.name }}</button>
+                            }
+                          </div>
+                        }
+                        <app-reason-form [label]="askingTexts[asking].label" [action]="askingTexts[asking].action"
+                          [danger]="askingTexts[asking].danger" [placeholder]="askingTexts[asking].placeholder" [busy]="busy()"
+                          (submitted)="submit($event)" (cancelled)="ask(null)" />
+                      </div>
+                    </div>
+                  } @else {
+                    <div animate.enter="swap-in" animate.leave="swap-out">
+                      <div class="turn">
+                        <div class="steps">
+                          @if (isOpen(alert)) {
+                            <button type="button" class="step" (click)="ask('dismiss')">Dismiss…</button>
+                          }
+                          <button type="button" class="step" (click)="ask('warn')">Warn…</button>
+                          <button type="button" class="step is-danger" (click)="ask('sign-out-everywhere')">Sign out everywhere…</button>
+                          @if (details.ban) {
+                            <button type="button" class="step" (click)="ask('lift-ban')">Lift the ban…</button>
+                          } @else {
+                            <button type="button" class="step is-danger" (click)="ask('ban')">Ban…</button>
+                          }
+                        </div>
+                        <p class="note">Every step needs a reason, and goes into the log.</p>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="card locked">
+                <p class="locked-text">Who it is about, the conversation and the reported messages are hidden.
+                  Opening them needs a reason, which goes into the log.</p>
+                <div class="swap">
+                  @if (asking(); as asking) {
+                    <div animate.enter="swap-in" animate.leave="swap-out">
+                      <div class="turn">
+                        <app-reason-form [label]="askingTexts[asking].label" [action]="askingTexts[asking].action"
+                          [danger]="askingTexts[asking].danger" [placeholder]="askingTexts[asking].placeholder" [busy]="busy()"
+                          (submitted)="submit($event)" (cancelled)="ask(null)" />
+                      </div>
+                    </div>
+                  } @else {
+                    <div animate.enter="swap-in" animate.leave="swap-out">
+                      <div class="turn">
+                        <div class="steps">
+                          <button type="button" class="step is-primary" (click)="ask('details')">Open details…</button>
+                          @if (isOpen(alert)) {
+                            <button type="button" class="step" (click)="ask('dismiss')">Dismiss…</button>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @empty {
+          <p class="empty pick" animate.enter="is-entering">Choose an alert to see its summary.</p>
+        }
+      </section>
+    </div>
+  } @else if (failed()) {
+    <p class="empty">The alerts could not be loaded.</p>
+  } @else {
+    <div class="loading" animate.leave="is-leaving" aria-label="Loading the alerts"></div>
+  }
+</div>

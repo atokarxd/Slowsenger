@@ -22,6 +22,7 @@ export interface StackGroup {
   note?: string | null;
   /** Shown when there are no commitments. */
   emptyText?: string | null;
+  /** Still loading: only the heading, without a count (the calendar covers the panel with one big pixel). */
   loading?: boolean;
 }
 

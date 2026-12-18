@@ -1,6 +1,7 @@
-@if (isAppLoading) {
-  <app-global-loader></app-global-loader>
-} @else {
+@if (phase() !== 'ready') {
+  <app-global-loader [leaving]="phase() === 'opening'" (left)="phase.set('ready')"></app-global-loader>
+}
+@if (phase() !== 'loading') {
   <router-outlet></router-outlet>
 }
 <app-toast></app-toast>

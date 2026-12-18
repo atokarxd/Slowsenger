@@ -1,204 +1,363 @@
+@use 'sass:color';
 @use '../../styles/variables' as v;
 @use '../../styles/mixins' as m;
 
-* {
-    cursor: default;
-    font-family: v.$font-family;
-    box-sizing: border-box;
-    font-size: 1.2rem
-}
+// The band's shadow: its own colour, darkened, so it also shows on the dark preview
+$shade: color.change(color.scale(v.$primary-color, $lightness: -70%), $alpha: 0.8);
+$shade-soft: color.change(color.scale(v.$primary-color, $lightness: -70%), $alpha: 0.4);
 
+// One screen (scrolls only below 620px). Everything is placed in this box's units (cqw, cqh):
+// the slogan at the top, the app preview under it, and the sphere's lower edge cutting the
+// preview at about half its height (less towards the sides, where the edge rises).
 .welcome {
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
+    --slogan-size: clamp(1.75rem, 2.4cqw + 0.6rem, 2.75rem);
+    --slogan-top: clamp(40px, 9.5cqh, 110px);
+    --preview-gap: clamp(28px, 6.5cqh, 72px);
+    --preview-width: min(75cqw, 1320px);
+    --frame: clamp(6px, 0.7cqw, 11px);
+    --peek: 0.47;
+    --preview-top: calc(var(--slogan-top) + var(--slogan-size) * 3.15 + var(--preview-gap));
+    --preview-height: calc(var(--preview-width) * 1033 / 1920 + var(--frame) * 2);
+    --sphere-r: 97cqw;
+    --sphere-bottom: min(calc(var(--preview-top) + var(--preview-height) * var(--peek)), calc(100cqh - 240px));
 
-.card {
     position: relative;
-    width: 400px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;   
-    
-    h1 {
-        font-size: 3rem;
-        mix-blend-mode: difference;
-        text-align: center;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        margin: 0;
-        
-        opacity: 0;
-        animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-    }
+    width: 100%;
+    height: max(100dvh, 620px);
+    container-type: size;
+    overflow: hidden;
+    background-color: v.$primary-color;
+    font-family: v.$font-family;
+}
 
-    .line {
-        width: 100%;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        gap: 5px;
+// --- The sphere: a huge accent circle whose lower quarter hangs into the page ---
+.sphere {
+    position: absolute;
+    left: calc(50cqw - var(--sphere-r));
+    top: calc(var(--sphere-bottom) - var(--sphere-r) * 2);
+    width: calc(var(--sphere-r) * 2);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    z-index: 1;
+    overflow: hidden;
+    isolation: isolate;
+    background: v.$accent-color;
 
-        .min-icon {
-            width: 20px;
-            height: 20px;
-            background-image: url('../../assets/slowsenger.svg');
-            background-size: contain;
-            background-repeat: no-repeat;
-            background-position: center;
-            
-            opacity: 0;
-            animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.15s forwards;
-        }
-
-        .outline-1, .outline-2 {
-            background-color: grey;
-            flex-grow: 1;
-            height: 2px;
-        }
-
-        .outline-1 { 
-            border-radius: 5px 0 0 5px; 
-            transform-origin: right center; 
-            transform: scaleX(0);
-            opacity: 0;
-            animation: lineGrow 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
-        }
-        
-        .outline-2 { 
-            border-radius: 0 5px 5px 0; 
-            transform-origin: left center; 
-            transform: scaleX(0);
-            opacity: 0;
-            animation: lineGrow 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
-        }
-    }
-
-    #slang {
-        mix-blend-mode: difference;
-        
-        text-align: left;
-        width: 100%;
-
-        margin: 15px 0;
-        display: flex;
-        flex-wrap: wrap;
-        
-        span {
-            font-size: 1.5rem;
-            
-            display: inline-block;
-            opacity: 0;
-            animation: fadeBlurDown 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-            
-            animation-delay: calc(0.4s + (var(--i) * 0.03s));
-        }
-    }
-
-    .swipe {
-        @include m.startBTN(v.$secondary-color);
-        
-        margin: 10px 0; 
-        
-        // Delay: wait for letters to finish rolling (~0.4s + 55*0.03s = ~2s)
-        opacity: 0;
-        animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 2s forwards;
-    }
-
-    // --- 5. FOOTER ---
-    p {
-        text-align: center;
-        margin-top: 15px;
-        
-        // Delay: 0.6s
-        opacity: 0;
-        animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.6s forwards;
-        
-        .PokeMe { 
-            @include m.PokeMeLink(v.$accent-color, 1.2rem); 
-        }
+    // The dark band below throws its shadow up onto the sphere and the preview inside it
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow:
+            inset 0 -16px 26px -6px $shade,
+            inset 0 -70px 90px -30px $shade-soft;
     }
 }
 
+// A screen-sized box inside the sphere, so its content is laid out as on the page but clipped by the circle
+.stage {
+    position: absolute;
+    left: calc(var(--sphere-r) - 50cqw);
+    top: calc(var(--sphere-r) * 2 - var(--sphere-bottom));
+    width: 100cqw;
+    height: 100cqh;
+}
 
-// --- BACKGROUND AND SLIME ANIMATIONS ---
-.background {
-    position: absolute; 
+// --- Falling bubbles: each falls (the outer span) while swaying and turning (the inner one). All fall at one
+// speed, placed so that they never touch (fallingBubbles in welcome-pages.ts) ---
+.bubbles {
+    position: absolute;
+    inset: 0;
+}
+
+.bubble {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    animation: bubbleFall var(--fall) linear var(--delay) infinite;
+}
+
+.bubble-shape {
+    display: block;
+    width: var(--size);
+    height: var(--size);
+    background: url('../../assets/welcome/bubble.svg') center / contain no-repeat;
+    scale: var(--flip) 1;
+    animation:
+        bubbleSway var(--sway-time) ease-in-out var(--delay) infinite alternate,
+        bubbleSpin var(--fall) linear var(--delay) infinite;
+}
+
+.slogan {
+    position: absolute;
+    top: var(--slogan-top);
+    inset-inline: 0;
+    margin: 0;
+    font-family: v.$font-family;
+    font-size: var(--slogan-size);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    text-align: center;
+    color: v.$secondary-color;
+}
+
+.line {
+    display: block;
+    white-space: nowrap;
+}
+
+.word {
+    display: inline-block;
+    margin: 0 0.13em;
+    font: inherit;
+    color: inherit;
+
+    // "your": underlined
+    &.is-marked {
+        background: linear-gradient(currentColor, currentColor) no-repeat 0 0.93em / 100% 0.055em;
+    }
+}
+
+.sr-only {
+    @include m.srOnly;
+}
+
+// The app in a dark frame, its lower part behind the band
+.preview {
+    position: absolute;
+    top: var(--preview-top);
+    left: 50%;
+    width: var(--preview-width);
+    translate: -50% 0;
+    padding: var(--frame);
+    border-radius: calc(var(--frame) * 2.2);
+    background: #0b0b0b;
+    box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.06),
+        0 30px 80px -20px rgb(0 0 0 / 0.55);
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: calc(var(--frame) * 1.2);
+    }
+}
+
+// --- The band: sign in or sign up ---
+.entry {
+    position: absolute;
+    top: var(--sphere-bottom);
+    inset-inline: 0;
+    z-index: 2;
+    padding: clamp(28px, 7cqh, 72px) 20px 0;
+    text-align: center;
+}
+
+.entry-line {
+    margin: 0;
+    font-family: v.$font-family;
+    font-size: clamp(1.35rem, 1.2cqw + 0.9rem, 1.95rem);
+    line-height: 1.4;
+    color: v.$secondary-color;
+
+    &.is-small {
+        font-size: clamp(1.05rem, 0.8cqw + 0.7rem, 1.4rem);
+    }
+}
+
+.entry-link {
+    @include m.PokeMeLink(v.$accent-color, 1em);
+    // A poking finger instead of the usual hand; it clicks with its fingertip
+    cursor: url('../../assets/welcome/poke-cursor.svg') 30 12, pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+
+    &:focus-visible {
+        outline: none;
+    }
+
+    // With a mouse the drawn poke cursor (below) takes the real one's place
+    .draws-poke-cursor & {
+        cursor: none;
+    }
+}
+
+// --- The drawn poke cursor: follows the mouse over the links (placed by WelcomePages.pokeMove) ---
+.poke-cursor {
+    position: absolute;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: -1;
-    overflow: hidden;
-    filter: blur(80px);
-    transform: translateZ(0);
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    pointer-events: none;
+    will-change: transform;
 }
 
-#slime-1, #slime-2 {
+// Grows and turns around the fingertip, so the click point never leaves the mouse
+.poke-pop {
+    width: 100%;
+    height: 100%;
+    transform-origin: 30px 12px;
+    opacity: 0;
+
+    &.is-on {
+        animation: pokeIn 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+    }
+
+    &.is-leaving {
+        animation: pokeOut 0.16s ease-in forwards;
+    }
+}
+
+.poke-hand {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 30px 12px;
+
+    &.is-poking {
+        animation: pokeJab 0.2s ease-in-out;
+    }
+}
+
+// --- Bottom corners: the name and the visitor's clock, in outline ---
+.footer {
     position: absolute;
-    opacity: 0.7;
-    animation: rotate-liquid 20s linear infinite;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    height: clamp(90px, 20cqh, 200px);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    // A faint glow of the accent rising from the bottom edge
+    background: linear-gradient(to top, color.change(v.$accent-color, $alpha: 0.13), transparent);
 }
 
-#slime-1 {
-    width: 350px;
-    height: 300px;
-    background: linear-gradient(45deg, #304fff, #006aff);
-    top: 35%;
-    left: 15%;
-    border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+.brand,
+.clock {
+    margin: 0 0 0.04em;
+    font-family: v.$font-family;
+    font-size: clamp(2.25rem, 4.3cqw, 4.5rem);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px v.$secondary-color;
 }
 
-#slime-2 {
-    width: 300px;
-    height: 350px;
-    background: linear-gradient(135deg, #5100ff, #5856d6);
-    top: 30%;
-    left: 20%; 
-    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
-    animation-direction: reverse;
-    animation-duration: 25s;
+.clock {
+    font-variant-numeric: tabular-nums;
 }
 
-@keyframes rotate-liquid {
-    from { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(180deg) scale(1.1); }
-    to { transform: rotate(360deg) scale(1); }
+// --- Film noise: fine grain over everything ---
+.grain {
+    @include m.noiseEffect(0.3, 0.9, overlay);
+    z-index: 3;
 }
 
-@keyframes light { 
-    from { box-shadow: 0 0 10px #04ff0000; }
-    to { box-shadow: 0 0 20px #04ff00; }
+// --- Phones and upright tablets: tall screens, so the sphere hangs lower (its edge at 56% of the
+// height) and the slogan and preview move down with it. On phones the preview is wider than the
+// screen, so the app is not too small to read. ---
+@media (orientation: portrait) {
+    .welcome {
+        --slogan-size: clamp(1.75rem, 8cqw, 2.75rem);
+        --preview-width: 94cqw;
+        --slogan-top: max(
+            clamp(40px, 9.5cqh, 110px),
+            calc(56cqh - var(--preview-height) * var(--peek) - var(--preview-gap) - var(--slogan-size) * 3.15)
+        );
+    }
 }
 
-// =========================================================================
-// ==================== ENTRANCE ANIMATION KEYFRAMES =======================
-// =========================================================================
+@media (orientation: portrait) and (width <= 599px) {
+    .welcome {
+        --preview-width: 120cqw;
+    }
+}
 
-// Same as in Login — keeps the experience consistent.
-@keyframes fadeBlurDown {
+// From just above the screen to just below the sphere's lowest point, where the band hides it. The bubbles
+// are placed apart along this way (BUBBLE_FALL_ABOVE and BUBBLE_FALL_BELOW in welcome-pages.ts).
+@keyframes bubbleFall {
+    from {
+        transform: translateY(-60px);
+    }
+    to {
+        transform: translateY(calc(var(--sphere-bottom) + 30px));
+    }
+}
+
+@keyframes bubbleSway {
+    from {
+        translate: calc(var(--sway) * -1) 0;
+    }
+    to {
+        translate: var(--sway) 0;
+    }
+}
+
+@keyframes bubbleSpin {
+    from {
+        rotate: var(--turn);
+    }
+    to {
+        rotate: calc(var(--turn) + var(--spin));
+    }
+}
+
+// The hand pops in turning into place, then pokes once
+@keyframes pokeIn {
     0% {
         opacity: 0;
-        transform: translateY(-20px);
-        filter: blur(10px);
+        transform: scale(0.35) rotate(-40deg);
+    }
+    45% {
+        opacity: 1;
+        transform: scale(1.08) rotate(5deg);
+    }
+    65% {
+        transform: none;
+    }
+    82% {
+        transform: translateX(3px) scaleX(0.95);
     }
     100% {
         opacity: 1;
-        transform: translateY(0);
-        filter: blur(0);
+        transform: none;
     }
 }
 
-@keyframes lineGrow {
-    0% {
-        transform: scaleX(0);
-        opacity: 0;
-    }
-    100% {
-        transform: scaleX(1);
+@keyframes pokeOut {
+    from {
         opacity: 1;
+        transform: none;
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.5) rotate(-25deg);
+    }
+}
+
+@keyframes pokeJab {
+    50% {
+        transform: translateX(4px) scaleX(0.92);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    // The bubbles stay where they are, scattered (their negative delays place them)
+    .bubble,
+    .bubble-shape {
+        animation-play-state: paused;
     }
 }

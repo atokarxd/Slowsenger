@@ -16,23 +16,29 @@ export const KEEP_ALIVE = 'keepAlive';
 
 /**
  * Calls `callback` each time the page comes back from the page cache (not when it first opens), e.g.
- * to load again quietly what may have changed meanwhile. Call it in the page component's constructor.
+ * to load again quietly what may have changed meanwhile. Call it in the constructor of the page
+ * component, or of a part of the page.
  */
 export function onPageReturn(callback: () => void): void {
   const router = inject(Router);
   const page = inject(ActivatedRoute).routeConfig;
-  let state: 'new' | 'shown' | 'away' = 'new';
+  const here = () => {
+    let shown = router.routerState.snapshot.root;
+    while (shown.firstChild) shown = shown.firstChild;
+    return shown.routeConfig === page;
+  };
+  // A part of the page is usually made in the page's first render, after the navigation to it has
+  // ended: then the page is already on the screen, and the next time it is left counts
+  let state: 'new' | 'shown' | 'away' = here() ? 'shown' : 'new';
   router.events
     .pipe(
       filter((event) => event instanceof NavigationEnd),
       takeUntilDestroyed(),
     )
     .subscribe(() => {
-      let shown = router.routerState.snapshot.root;
-      while (shown.firstChild) shown = shown.firstChild;
-      const here = shown.routeConfig === page;
-      if (here && state === 'away') callback();
-      if (here) state = 'shown';
+      const isHere = here();
+      if (isHere && state === 'away') callback();
+      if (isHere) state = 'shown';
       else if (state === 'shown') state = 'away';
     });
 }
@@ -45,7 +51,7 @@ const componentOf = (handle: DetachedRouteHandle): ComponentRef<unknown> | undef
   (handle as { componentRef?: ComponentRef<unknown> }).componentRef;
 
 /**
- * Keeps the chat (dashboard) and the calendar alive while switching between them with the taskbar:
+ * Keeps the chat (dashboard), the calendar and the administration alive while switching between them with the taskbar:
  * going back shows the page as it was left (the open chat, the selected day and month, where their
  * lists were scrolled to) at once, with no loading placeholders and no load intro. They stay
  * subscribed meanwhile, so new messages still come in. Going to any other page (signing out, ...)

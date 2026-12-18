@@ -1,5 +1,6 @@
 @use '../../styles/variables' as v;
 @use 'calendar-theme' as t;
+@use 'calendar-layout' as l;
 
 // On wider screens the day header stays at the top of the panel: its area, padding included. The list
 // starts below it and scrolls under it; the top blur covers it.
@@ -9,7 +10,6 @@ $day-header-space: 100px; // 22px + the header (56px) + the 22px gap before the 
 :host {
     position: relative; // for the taskbar
     display: block;
-    height: 100vh;
     height: 100dvh;
     overflow: hidden;
     background-color: #000000;
@@ -17,8 +17,9 @@ $day-header-space: 100px; // 22px + the header (56px) + the 22px gap before the 
 }
 
 // Same frame as the dashboard: the day list (with the taskbar) on the left, like the chat list.
-// On phones the month and the day list are one column that scrolls as a whole and fades out
-// under the taskbar, so the list is not squeezed into the space the month leaves.
+// On phones and on tablets held upright (_calendar-layout.scss) the month and the day list are one
+// column that scrolls as a whole and fades out under the taskbar, so the list is not squeezed into
+// the space the month leaves.
 .calendar-layout {
     box-sizing: border-box;
     height: 100%;
@@ -28,13 +29,11 @@ $day-header-space: 100px; // 22px + the header (56px) + the 22px gap before the 
     padding: v.$spacing-sm;
     overflow-y: auto;
 
-    -webkit-mask-image: linear-gradient(to bottom, transparent, black v.$spacing-sm, black calc(100% - 80px), transparent);
     mask-image: linear-gradient(to bottom, transparent, black v.$spacing-sm, black calc(100% - 80px), transparent);
 
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$side-by-side} {
         flex-direction: row;
         overflow: visible;
-        -webkit-mask-image: none;
         mask-image: none;
     }
 
@@ -45,29 +44,35 @@ $day-header-space: 100px; // 22px + the header (56px) + the 22px gap before the 
     }
 }
 
-// ─── Month ───────────────────────────────────────────────────────────────────
+// ─── Year, month or day ──────────────────────────────────────────────────────
 
+// Plain: the app's own colour, the events bring the colour
 .calendar-main {
     position: relative;
-    isolation: isolate; // the aurora (z-index -1) stays above this background and below the content
     flex-shrink: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 14px;
     padding: v.$spacing-sm;
-    border-radius: v.$radius-md; // the edge is drawn by the aurora
-    background-color: #161616;
+    border-radius: v.$radius-md;
+    background-color: v.$primary-color;
 
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$side-by-side} {
         flex: 1;
+        padding: v.$spacing-md;
+    }
+
+    @media #{l.$upright-tablet} {
         padding: v.$spacing-md;
     }
 }
 
-// The weeks take the rest of the panel's height
-app-month-grid {
-    @media (min-width: v.$bp-tablet) {
+// The weeks, the months or the hours take the rest of the panel's height
+app-month-grid,
+app-year-grid,
+app-day-timeline {
+    @media #{l.$side-by-side} {
         flex: 1;
         min-height: 0;
     }
@@ -77,14 +82,37 @@ app-month-grid {
 
 // The same panel as the chat list on the dashboard, so switching with the taskbar keeps it in place
 .day-panel {
+    position: relative; // for the loading placeholder, and on wider screens the top blur
     flex: 1 0 auto; // phones: at least down to the bottom of the screen, longer with a long list
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 1px solid rgb(255 255 255 / 0.1);
     border-radius: v.$radius-md;
     background-color: v.$primary-color;
     color: v.$secondary-color;
 
-    @media (min-width: v.$bp-tablet) {
-        position: relative; // for the top blur
+    // Loading: one big pixel over the whole panel, like the chat list's. It is see-through,
+    // so what it stands for waits under it hidden: the day list is still there to tell which cards
+    // replace the placeholder, and those come in pixelated in their place (arriving in commitment-stack.ts).
+    &.is-loading > :not(.skeleton-fill) {
+        visibility: hidden;
+    }
+
+    > .skeleton-fill {
+        position: absolute;
+        inset: 0;
+        z-index: 3; // over the day header (2) and the top blur (1)
+        border-radius: inherit;
+        background-color: var(--big-pixel); // styles.scss
+        animation: var(--big-pixel-breathe);
+
+        // Loaded: it fades out over the day list coming in its place, so the two overlap; quickly,
+        // as the chat's (.chat-window.is-leaving in chat.scss), not to hide the cards sharpening
+        &.is-leaving {
+            pointer-events: none;
+            animation: skeletonOut 0.22s cubic-bezier(0, 0, 0.2, 1) forwards;
+        }
+    }
+
+    @media #{l.$side-by-side} {
         order: -1;
         flex: 0 0 320px;
         // Not overflow: hidden: inside a rounded overflow clip Chrome ignores the masks of the top
@@ -103,7 +131,7 @@ app-month-grid {
     > app-progressive-blur {
         display: none;
 
-        @media (min-width: v.$bp-tablet) {
+        @media #{l.$side-by-side} {
             display: grid;
             inset: 0 0 auto;
             height: $day-header-space;
@@ -116,7 +144,7 @@ app-month-grid {
     > app-day-header {
         padding: 22px 16px 0;
 
-        @media (min-width: v.$bp-tablet) {
+        @media #{l.$side-by-side} {
             position: absolute;
             inset: 0 0 auto;
             z-index: 2;
@@ -134,7 +162,7 @@ app-month-grid {
     // On wider screens only the list scrolls. Under the taskbar it is blurred by the bottom
     // app-progressive-blur, not faded out with a mask: on a masked scroller Chrome draws the cards'
     // glass (backdrop-filter, commitment-stack.scss) without its blur.
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$side-by-side} {
         padding-top: $day-header-space; // at the top, the list starts below the day header
         height: 100%;
         overflow-y: auto;
@@ -151,13 +179,13 @@ app-month-grid {
 // The bottom of the day panel, where the taskbar floats: the day list blurs more and more under it.
 // Here and not in the panel, because on phones the whole page scrolls and the panel ends far below;
 // there the band runs to the screen's edges, as the page has no panel edge at the bottom.
-:host > app-progressive-blur {
+.page-bottom-blur {
     inset: auto 0 0;
     height: 100px + v.$spacing-sm;
     border-radius: 0;
     z-index: 9; // below the taskbar (10)
 
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$side-by-side} {
         inset: auto auto v.$spacing-sm v.$spacing-sm;
         width: 320px;
         height: 100px;
@@ -165,17 +193,40 @@ app-month-grid {
     }
 }
 
+// Phones (one column that scrolls as a whole): the page passes under a blur at the top of the screen too,
+// over the layout's padding and a little into the first panel. Side by side the page does not scroll.
+.page-top-blur {
+    inset: 0 0 auto;
+    height: v.$spacing-sm + 20px;
+    z-index: 9; // as the bottom one
+
+    @media #{l.$side-by-side} {
+        display: none;
+    }
+}
+
+// Over the page, both fade into its black, not into the panels' grey. Side by side the bottom one is in
+// the day panel, so it fades into the panel's colour (the default).
+.page-top-blur,
+.page-bottom-blur {
+    --progressive-blur-color: #000000;
+
+    @media #{l.$side-by-side} {
+        --progressive-blur-color: #{v.$primary-color};
+    }
+}
+
 // Exactly where it is in the chat list: 12px inside the day panel's corner
 app-taskbar {
     position: absolute;
-    left: v.$spacing-sm + 12px;
-    right: v.$spacing-sm + 12px;
+    inset-inline: v.$spacing-sm + 12px;
     bottom: v.$spacing-sm + 12px;
     z-index: 10;
     display: flex;
     justify-content: center;
 
-    @media (min-width: v.$bp-tablet) {
+    // Also on a tablet held upright: where it is on the dashboard beside, so it stays put when switching
+    @media #{l.$side-by-side}, #{l.$upright-tablet} {
         right: auto;
         width: 320px - 2 * 12px;
     }
@@ -220,6 +271,12 @@ app-taskbar {
         opacity: 1;
         transform: none;
         filter: blur(0);
+    }
+}
+
+@keyframes skeletonOut {
+    to {
+        opacity: 0;
     }
 }
 

@@ -1,0 +1,35 @@
+<header class="tool-head">
+  <div>
+    <h2>Log</h2>
+    <p class="lead">Every step of the administrators: who, what, to whom, why and when. It can only be added
+      to: nobody can change or delete an entry.</p>
+  </div>
+</header>
+
+<!-- The big pixel fades out over the entries, which pixel-reveal as they come -->
+<div class="body">
+  @if (entries(); as entries) {
+    @if (entries.length) {
+      <ol class="entries" appPixelReveal pixelRevealTargets=".entry">
+        @for (entry of entries; track entry.id) {
+          <li class="entry" [attr.data-action]="entry.action">
+            <time class="when" [attr.datetime]="entry.at">{{ moment(entry.at) }}</time>
+            <p class="what">
+              <strong>{{ entry.adminName }}</strong> {{ phrases[entry.action] }} <strong>{{ entry.targetName }}</strong>
+              @if (entry.action === 'ban') {
+                {{ until(entry.until ?? null) }}
+              }
+            </p>
+            <p class="why">{{ entry.reason }}</p>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="empty">No steps yet.</p>
+    }
+  } @else if (failed()) {
+    <p class="empty">The log could not be loaded.</p>
+  } @else {
+    <div class="loading" animate.leave="is-leaving" aria-label="Loading the log"></div>
+  }
+</div>

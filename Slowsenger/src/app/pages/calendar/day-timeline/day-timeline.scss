@@ -1,0 +1,167 @@
+@use '../../../styles/variables' as v;
+@use '../calendar-theme' as t;
+@use '../calendar-layout' as l;
+
+$hour: 52px; // the height of an hour
+$gutter: 56px; // room for the hour labels on the left
+
+:host {
+    display: block;
+}
+
+.timeline {
+    --hour: #{$hour};
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: min(70dvh, 620px);
+
+    // Side by side, on a screen tall enough: the hours take the rest of the panel's height
+    @media #{l.$side-by-side} and (min-height: 540px) {
+        height: 100%;
+    }
+
+    // Zooming in from the month: the day's cell opens into this
+    @include t.zoom-focus(month-day);
+}
+
+// ─── Due by the end of the day ──────────────────────────────────────────────────
+
+// Over the hours' column: the label, then the events
+.all-day {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 0 10px $gutter;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.all-day-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    opacity: 0.5;
+}
+
+.all-day-events {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.none {
+    font-size: 0.8rem;
+    opacity: 0.45;
+}
+
+// ─── The hours ──────────────────────────────────────────────────────────────────
+
+.scroller {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+    border-radius: 8px;
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+}
+
+// Each hour a line with its label on it; half a label of room above the first one
+.hours {
+    position: relative;
+    height: calc(24 * var(--hour));
+    margin-top: 8px;
+}
+
+.hour {
+    position: relative;
+    height: var(--hour);
+    box-sizing: border-box;
+    margin-left: $gutter;
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.hour-label {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 0;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.45;
+}
+
+// ─── Events ─────────────────────────────────────────────────────────────────────
+
+.event {
+    @include t.event;
+
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.event-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.event-time {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
+// At its time, as tall as EVENT_MINUTES (day-timeline.ts); side by side with those it overlaps
+.event.is-timed {
+    --width: calc((100% - #{$gutter}) / var(--lanes, 1));
+    position: absolute;
+    top: calc(var(--start) / 60 * var(--hour));
+    left: calc(#{$gutter} + var(--width) * var(--lane, 0));
+    width: calc(var(--width) - 4px);
+    height: calc(45 / 60 * var(--hour) - 2px);
+    box-sizing: border-box;
+    align-items: flex-start;
+    overflow: hidden;
+    z-index: 1; // over the line of now, which would cross out its title
+}
+
+// ─── Now ────────────────────────────────────────────────────────────────────────
+
+.now-line {
+    position: absolute;
+    top: calc(var(--start) / 60 * var(--hour));
+    left: $gutter - 4px;
+    right: 0;
+    height: 2px;
+    background: v.$accent-color;
+    pointer-events: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: v.$accent-color;
+        transform: translate(-50%, -50%);
+    }
+}

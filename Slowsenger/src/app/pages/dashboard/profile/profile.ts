@@ -106,6 +106,12 @@ export class Profile implements OnInit {
     }
   }
 
+  /** Escape saves and closes too, like a click outside the card. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (!event.defaultPrevented) this.saveAndClose(); // not when it closed a picker inside the card
+  }
+
   private isInsideCard(event: Event): boolean {
     return this.card().nativeElement.contains(event.target as Node);
   }

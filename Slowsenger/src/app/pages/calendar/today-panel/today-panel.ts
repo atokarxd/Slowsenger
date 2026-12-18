@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { DATE_LOCALE, compareByDeadline, concernsMe, dayKey, effectiveStatus, groupByDay } from '../../../core/commitments/commitment';
 import { CommitmentService } from '../../../core/commitments/commitment.service';
 import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
+import { ProgressiveBlur } from '../../../shared/progressive-blur/progressive-blur';
 import { CommitmentCard } from '../commitment-card/commitment-card';
 import { CommitmentSection } from '../commitment-section/commitment-section';
 import { CommitmentTimeline } from './commitment-timeline/commitment-timeline';
@@ -25,7 +26,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day:
 /** Today's commitments, sliding in from the right over the chat. */
 @Component({
   selector: 'app-today-panel',
-  imports: [RouterLink, CommitmentSection, CommitmentCard, CommitmentTimeline, PixelReveal],
+  imports: [RouterLink, CommitmentSection, CommitmentCard, CommitmentTimeline, PixelReveal, ProgressiveBlur],
   templateUrl: './today-panel.html',
   styleUrl: './today-panel.scss',
   host: { '[class.is-open]': 'open()' },

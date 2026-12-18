@@ -5,6 +5,7 @@ import {
 import { Subscription } from 'rxjs';
 import { SlowsengerDataService } from '../../../../core/supabase/slowsenger-data.service';
 import { AI_CONSENT_MISSING, AppUserSummary, ChatSummaryResult } from '../../../../core/supabase/supabase.types';
+import { Shortcut } from '../../../../shared/shortcut/shortcut';
 
 /** How many unread messages make a chat worth summing up (in any chat): from here on the summary button shows. */
 export const SUMMARY_MIN_UNREAD = 30;
@@ -42,6 +43,7 @@ export function unreadCount(
  */
 @Component({
   selector: 'app-chat-summary',
+  imports: [Shortcut],
   templateUrl: './chat-summary.html',
   styleUrl: './chat-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

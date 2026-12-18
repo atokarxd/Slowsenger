@@ -1,0 +1,50 @@
+<header class="tool-head">
+  <div>
+    <h2>System</h2>
+    <p class="lead">When the AI key expires, and how much data the service holds.</p>
+  </div>
+</header>
+
+<!-- The big pixel fades out over the cards, which pixel-reveal one after the other -->
+<div class="body">
+  @if (status(); as status) {
+    <div class="cards">
+      <section class="card" appPixelReveal>
+        <h3>The AI key</h3>
+        <!-- A new date: the state rolls on (up as it gets better), its dot changes colour, the line fades in -->
+        <p class="key" [attr.data-state]="keyState()">
+          @if (keyName(); as name) {
+            <span class="key-state"><app-rolling-value [value]="keyStep()" [text]="name" /></span>
+          }
+          @for (text of [keyText()]; track text) {
+            <span class="key-text" animate.enter="is-entering">{{ text }}</span>
+          }
+        </p>
+        <form class="key-form" (submit)="$event.preventDefault(); save()">
+          <label>
+            <span>Expires on</span>
+            <input type="date" [value]="draft()" (input)="draft.set($any($event.target).value)">
+          </label>
+          <button type="submit" class="save" [disabled]="saving() || draft() === (status.aiKeyExpires ?? '')">Save</button>
+        </form>
+        <p class="note">Keys are issued for a limited time: enter the date it was issued until. The page warns
+          {{ warningDays }} days before.</p>
+      </section>
+
+      <section class="card" appPixelReveal [pixelRevealDelay]="60">
+        <h3>Data</h3>
+        <dl class="figures">
+          <div><dt>Users</dt><dd><app-rolling-value [value]="status.users" /></dd></div>
+          <div><dt>Conversations</dt><dd><app-rolling-value [value]="status.conversations" /></dd></div>
+          <div><dt>Messages</dt><dd><app-rolling-value [value]="status.messages" /></dd></div>
+          <div><dt>Stored in this browser</dt><dd><app-rolling-value [value]="status.storageBytes" [text]="storage()" /></dd></div>
+        </dl>
+        <p class="note">Online, the errors of the server functions are listed here too.</p>
+      </section>
+    </div>
+  } @else if (failed()) {
+    <p class="empty">The system's state could not be loaded.</p>
+  } @else {
+    <div class="loading" animate.leave="is-leaving" aria-label="Loading the system's state"></div>
+  }
+</div>

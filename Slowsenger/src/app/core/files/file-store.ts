@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { conversationKey } from '../supabase/conversation-key';
 import { SupabaseService } from '../supabase/supabase.service';
+import { newId } from '../new-id';
 import { AppUserSummary } from '../supabase/supabase.types';
 
 /** The Storage bucket of attached files (supabase/migrations/20261124_chat_features.sql). */
@@ -52,7 +53,7 @@ export class FileStore {
       if (userError || !data.user) throw userError ?? new Error('User session not found');
       // A storage key keeps to plain characters; the name the message shows is kept with the message
       const safeName = file.name.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'file';
-      const path = `${conversationFolder(conversationKey(data.user.id, conversation))}/${crypto.randomUUID()}-${safeName}`;
+      const path = `${conversationFolder(conversationKey(data.user.id, conversation))}/${newId()}-${safeName}`;
       const { error } = await this.storage.upload(path, file, { contentType: file.type || 'application/octet-stream' });
       if (error) throw error;
       return path;

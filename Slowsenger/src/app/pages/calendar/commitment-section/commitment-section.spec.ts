@@ -6,7 +6,7 @@ import { CommitmentSection } from './commitment-section';
 @Component({
   imports: [CommitmentSection],
   template: `
-    <app-commitment-section heading="Due this day" [count]="items().length" [loading]="loading()"
+    <app-commitment-section heading="Due this day" [count]="items().length"
       note="A note" emptyText="Nothing is due.">
       @for (item of items(); track item) {
         <p class="item">{{ item }}</p>
@@ -16,7 +16,6 @@ import { CommitmentSection } from './commitment-section';
 })
 class Host {
   readonly items = signal<string[]>([]);
-  readonly loading = signal(false);
 }
 
 describe('CommitmentSection', () => {
@@ -41,13 +40,5 @@ describe('CommitmentSection', () => {
 
   it('shows the empty text when there is nothing', () => {
     expect(element.querySelector('.empty')?.textContent).toBe('Nothing is due.');
-  });
-
-  it('shows placeholders and no count while loading', async () => {
-    fixture.componentInstance.loading.set(true);
-    await fixture.whenStable();
-    expect(element.querySelectorAll('.skeleton-card').length).toBe(2);
-    expect(element.querySelector('.count')).toBeNull();
-    expect(element.querySelector('.empty')).toBeNull();
   });
 });

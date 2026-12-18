@@ -1,0 +1,173 @@
+@use '../../styles/variables' as v;
+@use '../../shared/motion' as m;
+@use '../../styles/mixins' as mixins;
+
+// What the administration's tools share (statistics, alerts, log, system): the head, the cards, the
+// notes, the loading block, the buttons and the tables. Each tool's :host includes `tool`.
+
+$surface: color-mix(in srgb, white 4%, v.$primary-color); // as the stat tiles
+$frame: 1px solid rgb(255 255 255 / 0.07); // as the calendar's day cells
+$muted: rgb(255 255 255 / 0.65);
+
+// The status colours (never used for anything else): with a label beside them, never alone
+$critical: #dc3c3d;
+$serious: #f18a59;
+$warning: #fbb315;
+$good: #0aac23;
+
+@mixin tool {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    color: v.$secondary-color;
+
+    .tool-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+
+        h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+    }
+
+    .lead {
+        margin: 4px 0 0;
+        max-width: 60ch;
+        font-size: 13px;
+        line-height: 1.4;
+        color: $muted;
+    }
+
+    .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: $frame;
+        background-color: $surface;
+
+        h3 {
+            margin: 0 0 4px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+    }
+
+    .note {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.4;
+        color: rgb(255 255 255 / 0.55);
+    }
+
+    .empty {
+        margin: 0;
+        font-size: 13px;
+        color: $muted;
+    }
+
+    // Loading: one big pixel, as everywhere in the app (styles.scss)
+    .loading {
+        height: 220px;
+        border-radius: 12px;
+        background-color: var(--big-pixel);
+        animation: var(--big-pixel-breathe);
+    }
+
+    .view-switch {
+        @include pill-button;
+    }
+}
+
+@mixin pill-button {
+    padding: 6px 14px;
+    border-radius: v.$radius-pill;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background-color: transparent;
+    color: v.$secondary-color;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s m.$ease;
+    @include mixins.touchTarget;
+
+    &:hover:not(:disabled) {
+        background-color: rgb(255 255 255 / 0.06);
+        border-color: rgb(255 255 255 / 0.28);
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    // Gives way a little under a press
+    @include m.moving {
+        &:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+    }
+}
+
+// Numbers in columns: tabular figures, hairline rows
+@mixin table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    caption {
+        text-align: left;
+        padding-bottom: 8px;
+        font-size: 13px;
+        color: $muted;
+    }
+
+    th,
+    td {
+        padding: 8px 10px;
+        text-align: right;
+        border-bottom: 1px solid rgb(255 255 255 / 0.07);
+        font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child {
+        text-align: left;
+    }
+
+    thead th {
+        font-weight: 600;
+        color: $muted;
+    }
+
+    tbody th {
+        font-weight: 400;
+    }
+}
+
+// A severity or a state: a dot in its colour, with its name beside it
+@mixin status-dot($color) {
+    &::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background-color: $color;
+        vertical-align: 1px;
+    }
+}

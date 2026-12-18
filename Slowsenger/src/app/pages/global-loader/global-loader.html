@@ -1,7 +1,7 @@
-<div class="loader-overlay">
+<div class="loader-overlay" #overlay [class.is-leaving]="opening()" (animationend)="onAnimationEnd($event)">
   <span class="noise-layer" aria-hidden="true"></span>
   <div class="loader-content">
-    <svg class="loader-svg" width="180" height="160" viewBox="0 0 48 43" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg class="loader-svg" #logo width="180" height="160" viewBox="0 0 48 43" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path class="bubble"
         d="M21.9851 32.5945C16.2761 32.5945 14.2767 42.4258 13.2537 41.429C11.5746 39.793 13.3657 35.2122 13.5896 31.2857C9.67164 28.9953 1.5 24.4145 1.5 17.216C1.5 8.38153 12.5058 1.1905 23.6642 1.51027C35.0821 1.83748 46.5 6.74551 46.5 17.216C46.5 29.6497 34.0746 32.5945 25.3433 32.5945"
         stroke="#00ABDF" stroke-width="2" stroke-linecap="round"

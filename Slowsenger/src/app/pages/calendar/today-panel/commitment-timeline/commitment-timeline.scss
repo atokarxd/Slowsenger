@@ -1,5 +1,9 @@
 @use '../../../../styles/variables' as v;
 
+$rail: 20px; // the room on the left for the line and the dots
+$line-x: 6px; // the middle of the line, from the left; the dots are centred on it
+$dot: 8px;
+
 :host {
     display: block;
 }
@@ -7,7 +11,7 @@
 .timeline {
     position: relative;
     margin: 0;
-    padding: 0 0 0 20px;
+    padding: 0 0 0 $rail;
     list-style: none;
     display: flex;
     flex-direction: column;
@@ -17,12 +21,11 @@
     &::before {
         content: "";
         position: absolute;
-        left: 5px;
-        top: 8px;
-        bottom: 8px;
+        left: $line-x - 1px;
+        inset-block: 8px;
         width: 2px;
         border-radius: 2px;
-        background: linear-gradient(180deg, rgba(v.$accent-color, 0.6), rgba(255, 255, 255, 0.08));
+        background: linear-gradient(180deg, rgba(v.$accent-color, 0.6), rgb(255 255 255 / 0.08));
     }
 
     li {
@@ -32,14 +35,14 @@
 
 .marker {
     position: absolute;
-    left: -20px;
+    left: $line-x - $dot * 0.5 - $rail;
     top: 16px;
-    width: 8px;
-    height: 8px;
-    outline: 3px solid rgba(30, 30, 30, 0.9);
+    width: $dot;
+    height: $dot;
+    outline: 3px solid rgb(30 30 30 / 0.9);
 
     // A proposal's ring is hollow: keep the line from showing through it
     &[data-status='proposed'] {
-        background: rgb(30, 30, 30);
+        background: rgb(30 30 30);
     }
 }

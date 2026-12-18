@@ -1,5 +1,40 @@
 @use '../../../styles/variables' as v;
 @use '../../../styles/mixins' as m;
+@use '../../../shared/icon-motion' as im;
+
+// The last bubble of a run gets a tail at its lower corner on $side: a drop of the bubble's $color,
+// cut round by a second one in the background colour
+@mixin bubble-tail($side, $color) {
+  $other: left;
+  @if $side == left {
+    $other: right;
+  }
+
+  border-bottom-#{$side}-radius: 4px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    height: 20px;
+    z-index: -1;
+  }
+
+  &::before {
+    #{$side}: -8px;
+    width: 20px;
+    background-color: $color;
+    border-bottom-#{$other}-radius: 15px;
+  }
+
+  &::after {
+    #{$side}: -10px;
+    width: 10px;
+    background-color: v.$primary-color;
+    border-bottom-#{$other}-radius: 10px;
+  }
+}
 
 // Positioning context for the today button (only inside a conversation) and panel.
 :host {
@@ -27,7 +62,7 @@
       flex-direction: column;
       align-items: center;
       gap: 16px;
-      color: rgba(255, 255, 255, 0.3);
+      color: rgb(255 255 255 / 0.3);
       text-align: center;
       padding: 20px;
       animation: fadeIn 0.4s ease-out;
@@ -52,18 +87,6 @@
       }
     }
   }
-}
-
-.chat-window {
-  border-radius: var(--panel-radius, 16px);
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background-color: v.$primary-color;
-
-  width: 100%;
-  height: 100%;
 
   // --- 1. Header ---
   .chat-header {
@@ -97,8 +120,7 @@
         color: v.$accent-color;
       }
 
-
-      @media (min-width: v.$bp-tablet) {
+      @media (width >= v.$bp-tablet) {
         display: none;
       }
     }
@@ -108,6 +130,15 @@
     .user-info-slot {
       min-width: 0;
       max-width: min(522px, calc(100% - 2 * 64px));
+      // Back when the profile card's drop is in the pill again ($sink-time in profile-detail.scss), as the
+      // card's copy of the pill goes
+      transition: opacity 0s 0.51s;
+
+      // The profile card is out and draws this pill again over its glass (see chat.html)
+      &.is-covered {
+        opacity: 0;
+        transition: none;
+      }
     }
 
     .user-info {
@@ -115,11 +146,11 @@
       border-radius: 5rem;
       min-width: 122px;
       max-width: 100%;
-      padding: 10px 10px;
-      @include m.glassEffect();
+      padding: 10px;
+      @include m.glassEffect;
 
-      border: 1px solid rgba(255, 255, 255, .1);
-      background-color: rgba(32, 32, 32, .7);
+      border: 1px solid rgb(255 255 255 / 0.1);
+      background-color: rgb(32 32 32 / 0.7);
 
       display: flex;
       align-items: center;
@@ -146,7 +177,7 @@
       // Always one line: a name too long for the room ends in "…" (the pill keeps its height)
       h3 {
         min-width: 0;
-        margin: 0 0 4px 0;
+        margin: 0 0 4px;
         font-size: 16px;
         color: v.$secondary-color;
         white-space: nowrap;
@@ -156,7 +187,7 @@
 
       // A group: its two faces, and the members under its name
       app-group-avatar.avatar {
-        --ring: rgb(32, 32, 32);
+        --ring: rgb(32 32 32);
       }
 
       .titles {
@@ -175,22 +206,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.55);
-      }
-    }
-
-    .close-button {
-      background: none;
-      border: none;
-      font-size: 28px;
-      line-height: 1;
-      color: v.$secondary-color;
-      cursor: pointer;
-      padding: 0;
-      transition: color 0.2s;
-
-      &:hover {
-        color: v.$secondary-color;
+        color: rgb(255 255 255 / 0.55);
       }
     }
   }
@@ -200,46 +216,21 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 90px 20px 90px 20px;
+    padding: 90px 20px;
 
     display: flex;
     flex-direction: column;
     gap: 8px;
     background-color: v.$primary-color;
 
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.08);
-    scrollbar-gutter: stable;
     // Up and down scrolls as ever; sideways goes to the swipes (chat.ts)
     touch-action: pan-y;
+    @include m.glassScrollbar(78px 0);
 
     // The reply bar sits above the input: the last messages stay clear of it
     &.is-replying {
       padding-bottom: 146px;
-    }
-
-    &::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      margin: 78px 0 78px 0;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.35));
-      border: 2px solid rgba(17, 17, 17, 0.35);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.48));
     }
 
     .message {
@@ -276,7 +267,7 @@
         display: grid;
         place-items: center;
         border-radius: 50%;
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: rgb(255 255 255 / 0.1);
         color: v.$secondary-color;
         transform: translateY(-50%) scale(0.8);
         transition: transform 0.15s ease, background-color 0.15s ease;
@@ -346,10 +337,10 @@
             margin-bottom: 3px;
             padding: 6px 12px;
             border: none;
-            border-left: 3px solid rgba(255, 255, 255, 0.35);
+            border-left: 3px solid rgb(255 255 255 / 0.35);
             border-radius: 14px;
-            background-color: rgba(255, 255, 255, 0.07);
-            color: rgba(255, 255, 255, 0.75);
+            background-color: rgb(255 255 255 / 0.07);
+            color: rgb(255 255 255 / 0.75);
             font: inherit;
             text-align: left;
             cursor: pointer;
@@ -360,7 +351,7 @@
             }
 
             &:hover {
-              background-color: rgba(255, 255, 255, 0.12);
+              background-color: rgb(255 255 255 / 0.12);
             }
 
             &:focus-visible {
@@ -414,12 +405,12 @@
         }
       }
 
-      &.is-last .swipeable-area .message-avatar {
-        opacity: 1;
-      }
-
       &.is-last {
         margin-bottom: 10px;
+
+        .swipeable-area .message-avatar {
+          opacity: 1;
+        }
       }
 
       &.incoming {
@@ -431,31 +422,7 @@
         }
 
         &.is-last .swipeable-area .message-content p {
-          border-bottom-left-radius: 4px;
-
-          &::before {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: -8px;
-            height: 20px;
-            width: 20px;
-            background-color: v.$accent-color;
-            border-bottom-right-radius: 15px;
-            z-index: -1;
-          }
-
-          &::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: -10px;
-            height: 20px;
-            width: 10px;
-            background-color: v.$primary-color;
-            border-bottom-right-radius: 10px;
-            z-index: -1;
-          }
+          @include bubble-tail(left, v.$accent-color);
         }
       }
 
@@ -475,10 +442,10 @@
           margin-bottom: 6px;
           font-size: 11.5px;
           letter-spacing: 0.2px;
-          color: rgba(255, 255, 255, 0.55);
+          color: rgb(255 255 255 / 0.55);
 
           svg {
-            color: rgb(33, 150, 243);
+            color: rgb(33 150 243);
           }
 
           svg * {
@@ -505,31 +472,7 @@
         }
 
         &.is-last .swipeable-area .message-content p {
-          border-bottom-right-radius: 4px;
-
-          &::before {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            right: -8px;
-            height: 20px;
-            width: 20px;
-            background-color: v.$secondary-color;
-            border-bottom-left-radius: 15px;
-            z-index: -1;
-          }
-
-          &::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            right: -10px;
-            height: 20px;
-            width: 10px;
-            background-color: v.$primary-color;
-            border-bottom-left-radius: 10px;
-            z-index: -1;
-          }
+          @include bubble-tail(right, v.$secondary-color);
         }
       }
 
@@ -542,9 +485,9 @@
             align-items: flex-end;
 
             p {
-              border: 1px dashed rgba(255, 255, 255, 0.35);
+              border: 1px dashed rgb(255 255 255 / 0.35);
               background-color: transparent;
-              color: rgba(255, 255, 255, 0.75);
+              color: rgb(255 255 255 / 0.75);
             }
           }
         }
@@ -560,7 +503,7 @@
         gap: 5px;
         margin-top: 4px;
         font-size: 11px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgb(255 255 255 / 0.6);
       }
 
       .cancel-scheduled {
@@ -571,13 +514,13 @@
         padding: 0;
         border: none;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgb(255 255 255 / 0.1);
         color: v.$secondary-color;
         cursor: pointer;
         transition: background-color 0.15s;
 
         &:hover {
-          background: rgba(248, 113, 113, 0.4);
+          background: rgb(248 113 113 / 0.4);
         }
 
         &:focus-visible {
@@ -618,9 +561,9 @@
     gap: 10px;
     padding: 8px 8px 8px 14px;
     border-radius: 18px;
-    @include m.glassEffect();
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(32, 32, 32, 0.7);
+    @include m.glassEffect;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background-color: rgb(32 32 32 / 0.7);
     color: v.$secondary-color;
     pointer-events: auto;
     transform: translateX(-50%);
@@ -654,7 +597,7 @@
 
     .reply-bar-label {
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.6);
+      color: rgb(255 255 255 / 0.6);
 
       strong {
         color: v.$secondary-color;
@@ -677,12 +620,12 @@
       place-items: center;
       border: none;
       border-radius: 50%;
-      background-color: rgba(255, 255, 255, 0.08);
-      color: rgba(255, 255, 255, 0.7);
+      background-color: rgb(255 255 255 / 0.08);
+      color: rgb(255 255 255 / 0.7);
       cursor: pointer;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.16);
+        background-color: rgb(255 255 255 / 0.16);
         color: white;
       }
 
@@ -720,9 +663,9 @@
     padding: 8px 12px;
 
     border-radius: 5rem;
-    @include m.glassEffect();
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(32, 32, 32, 0.7);
+    @include m.glassEffect;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background-color: rgb(32 32 32 / 0.7);
     transition: border-radius 0.3s ease;
 
     // "Send later": a row above the input for when the message goes; the pill grows to hold it
@@ -755,8 +698,13 @@
       color: v.$secondary-color;
       outline: none;
 
+      // iOS zooms the page into any field under 16px when it is focused
+      @media (pointer: coarse) {
+        font-size: 16px;
+      }
+
       &::placeholder {
-        color: rgba(255, 255, 255, 0.5);
+        color: rgb(255 255 255 / 0.5);
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -895,65 +843,33 @@ app-today-button {
 }
 
 // --- SKELETON ---
-.skeleton-mode {
-  .skeleton-avatar, .skeleton-text-short, .skeleton-bubble, .skeleton-input {
-    @include m.pixelSkeleton();
-  }
-
-  .skeleton-avatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-  }
-
-  .skeleton-text-short {
-    width: 120px;
-    height: 16px;
-  }
-
-  // Placeholders stand still; the view before fades out over them
-  .chat-messages .message {
-    animation: none;
-  }
-
-  .skeleton-bubble {
-    height: 40px;
-    border-radius: 20px;
-    margin-bottom: 8px;
-
-    &.short {
-      width: 15%;
-    }
-
-    &.medium {
-      width: 40%;
-    }
-
-    &.long {
-      width: 70%;
-    }
-  }
-
-  .message.incoming .skeleton-bubble {
-    margin-right: auto;
-    margin-left: 10px;
-  }
-
-  .message.outgoing .skeleton-bubble {
-    margin-left: auto;
-    margin-right: 10px;
-  }
-
-  .skeleton-input {
-    width: 100%;
-    max-width: 800px;
-    height: 50px;
-    margin: 10px;
-    border-radius: 5rem;
-  }
+// Loading: one big pixel fills the whole chat (--big-pixel in styles.scss), with the window's corners
+// (none on phones)
+.skeleton-mode .skeleton-fill {
+  flex: 1;
+  border-radius: inherit;
+  background-color: var(--big-pixel);
+  animation: var(--big-pixel-breathe);
 }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.back-btn {
+  @include im.step(-3px 0);
+}
+
+.reply-bar-cancel,
+.cancel-scheduled {
+  @include im.quarter;
+}
+
+// The plane flies off and comes back; scheduling, the clock's hands go round instead
+.send-button {
+  @include im.fly('svg:not(.schedule-icon)');
+  @include im.clock('.minute-hand', '.hour-hand');
 }

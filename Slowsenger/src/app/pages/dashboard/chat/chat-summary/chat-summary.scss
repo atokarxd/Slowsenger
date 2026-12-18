@@ -1,5 +1,6 @@
 @use '../../../../styles/variables' as v;
 @use '../../../../styles/mixins' as m;
+@use '../../../../shared/icon-motion' as im;
 
 // The curves of the "+" menu and the profile card: pop and rise overshoot, sink pulls back
 $ease-pop: cubic-bezier(0.38, -0.08, 0.14, 1.28);
@@ -11,10 +12,10 @@ $right: 15px; // as the today button: the two are in one column at the chat's ri
 $gap: 2px; // above the message input's box, whose own 10px top padding is above the pill: 12px in all
 $top: 74px; // the panel stays clear of the chat header
 $panel-radius: 24px;
-$blue: rgba(33, 150, 243, 0.88);
+$blue: rgb(33 150 243 / 0.88);
 // The panel's glass: the button's blue, gone dark as it grows. Nearly solid: the chat behind shows only as
 // a hint, so what will be written on it stays easy to read.
-$dark: rgba(30, 33, 40, 0.9);
+$dark: rgb(30 33 40 / 0.9);
 
 // Covers the chat above its header (9), input (8) and today button (10), below the today panel (20) and
 // the dialogs (25). No overflow or clip-path here: either would make it a backdrop root (the scrim could
@@ -39,9 +40,8 @@ $dark: rgba(30, 33, 40, 0.9);
     position: absolute;
     inset: 0;
     border-radius: var(--panel-radius, 16px); // the chat's corners (0 on phones)
-    background: rgba(0, 0, 0, 0.25);
+    background: rgb(0 0 0 / 0.25);
     backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     opacity: 0;
     transition: opacity 0.3s ease 0.25s; // closing: once the bubble is on its way back
 
@@ -72,8 +72,7 @@ $dark: rgba(30, 33, 40, 0.9);
 // Blue as a button; darkening while it grows into the panel, blue again on its way back
 .glass {
     background-color: $blue;
-    @include m.glassEffect();
-    -webkit-mask: url(#summary-mask);
+    @include m.glassEffect;
     mask: url(#summary-mask);
     transition: background-color 0.4s ease 0.2s;
 
@@ -84,8 +83,7 @@ $dark: rgba(30, 33, 40, 0.9);
 }
 
 .rim {
-    background-color: rgba(255, 255, 255, 0.16);
-    -webkit-mask: url(#summary-rim-mask);
+    background-color: rgb(255 255 255 / 0.16);
     mask: url(#summary-rim-mask);
 }
 
@@ -191,7 +189,7 @@ $ring-delay: 0.45s;
 }
 
 .countdown-track {
-    stroke: rgba(33, 150, 243, 0.22);
+    stroke: rgb(33 150 243 / 0.22);
 }
 
 .countdown-left {
@@ -274,7 +272,7 @@ $ring-delay: 0.45s;
 // A touch lighter blue under the pointer (mouse only: on a phone it would stay so after a tap)
 @media (hover: hover) {
     :host(:not(.is-open):has(.summary-btn:hover)) .glass {
-        background-color: rgba(66, 165, 245, 0.92);
+        background-color: rgb(66 165 245 / 0.92);
         transition: background-color 0.15s ease;
     }
 }
@@ -288,6 +286,8 @@ $ring-delay: 0.45s;
     width: var(--panel-w);
     height: var(--panel-h);
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     padding: 22px 22px 18px;
     font-family: v.$font-family-chat;
     pointer-events: none;
@@ -298,9 +298,6 @@ $ring-delay: 0.45s;
     &:focus {
         outline: none;
     }
-
-    display: flex;
-    flex-direction: column;
 
     h2 {
         flex: none;
@@ -327,7 +324,7 @@ $ring-delay: 0.45s;
     padding-right: 8px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
     font-size: 14px;
     line-height: 1.45;
 
@@ -348,14 +345,14 @@ $ring-delay: 0.45s;
         font-weight: 600;
         letter-spacing: 0.9px;
         text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.5);
+        color: rgb(255 255 255 / 0.5);
     }
 }
 
 .lead {
     margin: 0 0 12px;
     font-size: 12.5px;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(255 255 255 / 0.55);
 }
 
 // The points: a blue dot each, coming in one after the other
@@ -387,20 +384,20 @@ $ring-delay: 0.45s;
     padding: 8px 10px;
     margin-bottom: 6px;
     border-radius: 12px;
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: rgb(255 255 255 / 0.06);
 
     .who {
         padding: 1px 8px;
         border-radius: 999px;
-        background-color: rgba(33, 150, 243, 0.22);
+        background-color: rgb(33 150 243 / 0.22);
         color: #9fd0ff;
         font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
 
         &.is-nobody {
-            background-color: rgba(255, 255, 255, 0.1);
-            color: rgba(255, 255, 255, 0.6);
+            background-color: rgb(255 255 255 / 0.1);
+            color: rgb(255 255 255 / 0.6);
         }
     }
 
@@ -411,7 +408,7 @@ $ring-delay: 0.45s;
     .when {
         grid-column: 2;
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.55);
+        color: rgb(255 255 255 / 0.55);
     }
 }
 
@@ -432,7 +429,7 @@ $ring-delay: 0.45s;
 .credit {
     margin: 16px 0 2px;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgb(255 255 255 / 0.4);
 }
 
 // Waiting for the summary: lines of the length points have, shimmering
@@ -443,7 +440,7 @@ $ring-delay: 0.45s;
     span {
         height: 12px;
         border-radius: 6px;
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 100%);
+        background: linear-gradient(90deg, rgb(255 255 255 / 0.06) 0%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.06) 100%);
         background-size: 200% 100%;
         animation: shimmer 1.4s linear infinite;
 
@@ -460,7 +457,7 @@ $ring-delay: 0.45s;
     gap: 10px;
     padding: 14px;
     border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: rgb(255 255 255 / 0.06);
 
     svg {
         color: #9fd0ff;
@@ -488,7 +485,7 @@ $ring-delay: 0.45s;
     cursor: pointer;
 
     &:hover {
-        background-color: rgb(33, 150, 243);
+        background-color: rgb(33 150 243);
     }
 
     &:focus-visible {
@@ -515,9 +512,7 @@ $ring-delay: 0.45s;
     .skeleton span {
         animation: none;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
     .shape,
     :host(.is-ready) .shape,
     :host(.is-open) .shape--panel,
@@ -528,4 +523,10 @@ $ring-delay: 0.45s;
         transition-duration: 1ms;
         transition-delay: 0s;
     }
+}
+
+// --- The sparkles twinkle on hover (shared/_icon-motion.scss) ---
+
+.summary-btn {
+    @include im.twinkle('.star', '.glints');
 }

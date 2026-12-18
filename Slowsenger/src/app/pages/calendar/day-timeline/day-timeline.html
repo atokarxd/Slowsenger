@@ -1,0 +1,35 @@
+<div class="timeline">
+  <div class="all-day" aria-label="Due by the end of the day">
+    <span class="all-day-label">By the end of the day</span>
+    <div class="all-day-events">
+      @for (event of allDay(); track event.commitment.id) {
+        <div class="event" [attr.data-status]="event.status" [style.--person-color]="event.color">
+          <span class="event-title">{{ event.commitment.title }}</span>
+        </div>
+      } @empty {
+        <span class="none">{{ timed().length ? 'Nothing without a time.' : 'Nothing is due on this day.' }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Focusable, so the hours scroll with the keyboard too -->
+  <div class="scroller" #scroller tabindex="0" aria-label="Hours of the day">
+    <div class="hours">
+      @for (hour of hours; track $index) {
+        <div class="hour"><span class="hour-label">{{ hour }}</span></div>
+      }
+
+      @for (event of timed(); track event.commitment.id) {
+        <div class="event is-timed" [attr.data-status]="event.status" [style.--person-color]="event.color"
+          [style.--start]="event.minutes" [style.--lane]="event.lane" [style.--lanes]="event.lanes">
+          <span class="event-time">{{ event.time }}</span>
+          <span class="event-title">{{ event.commitment.title }}</span>
+        </div>
+      }
+
+      @if (nowMinutes() !== null) {
+        <div class="now-line" [style.--start]="nowMinutes()" aria-hidden="true"></div>
+      }
+    </div>
+  </div>
+</div>

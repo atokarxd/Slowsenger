@@ -1,0 +1,197 @@
+@use '../../../styles/variables' as v;
+@use '../calendar-theme' as t;
+@use '../calendar-layout' as l;
+
+// Side by side, on a screen tall enough: the twelve months share the panel's height, sized to it.
+// Otherwise (phones, upright tablets, short screens) they have their own height and the page scrolls.
+$fills-panel: '#{l.$side-by-side} and (min-height: 540px)';
+
+:host {
+    display: block;
+
+    @media #{$fills-panel} {
+        container: year / size;
+    }
+}
+
+.year-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    @media (width >= v.$bp-mobile) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media #{l.$side-by-side} {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media #{$fills-panel} {
+        height: 100%;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+
+        // A narrower panel: three months a row, in four rows
+        @container year (aspect-ratio < 1.15) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    // Paging years: the new one comes in from the side it is on, as the months do
+    &[data-slide='-1'] {
+        animation: yearFromLeft 450ms cubic-bezier(0.33, 1, 0.68, 1) both;
+    }
+
+    &[data-slide='1'] {
+        animation: yearFromRight 450ms cubic-bezier(0.33, 1, 0.68, 1) both;
+    }
+}
+
+.mini-month {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 8px 6px;
+    border: 1px solid rgb(255 255 255 / 0.07); // faint, as the days of the month view
+    border-radius: 12px;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    @include t.cell-hover('.is-current', $glow: 220px);
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 1px;
+    }
+
+    // The month the calendar is on; zooming in, the month view grows out of it
+    &.is-current {
+        border-color: rgb(255 255 255 / 0.18);
+        background: rgb(255 255 255 / 0.06);
+
+        @include t.zoom-focus(year-month);
+    }
+
+    @include t.during-intro {
+        animation: miniIn 600ms t.$intro-ease calc(380ms + var(--i, 0) * 35ms) both;
+    }
+}
+
+.mini-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px;
+}
+
+.mini-name {
+    font-family: v.$font-family;
+    font-size: 1.05rem;
+    font-weight: 500;
+}
+
+.mini-count {
+    font-size: 0.68rem;
+    opacity: 0.55;
+}
+
+.mini-weekdays,
+.mini-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.mini-weekdays span {
+    text-align: center;
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    opacity: 0.4;
+}
+
+.mini-days {
+    grid-auto-rows: 24px;
+
+    @media #{$fills-panel} {
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: repeat(6, minmax(0, 1fr));
+    }
+}
+
+// The dots sit at the bottom of the day, under its number, so a short row still fits both
+.mini-day {
+    position: relative;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+}
+
+.mini-number {
+    width: 1.75em;
+    height: 1.75em;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 0.68rem;
+    line-height: 1;
+
+    @media #{$fills-panel} {
+        font-size: clamp(0.55rem, 1.9cqh, 0.8rem);
+    }
+
+    .is-today & {
+        background: v.$accent-color;
+        color: #ffffff;
+        font-weight: 600;
+    }
+}
+
+.mini-dots {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+}
+
+.mini-dot {
+    @include t.status-color;
+
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--person-color, var(--status-color));
+
+    &[data-status='proposed'] {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--status-color);
+    }
+}
+
+@keyframes yearFromLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-40px);
+    }
+}
+
+@keyframes yearFromRight {
+    from {
+        opacity: 0;
+        transform: translateX(40px);
+    }
+}
+
+@keyframes miniIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.96);
+    }
+}

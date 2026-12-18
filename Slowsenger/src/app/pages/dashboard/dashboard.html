@@ -6,7 +6,7 @@
   </aside>
 
   <section class="chat-area" [class.mobile-hidden]="activeMobileView === 'list'">
-    <app-chat [selectedUser]="selectedUser" [unreadSince]="unreadSince" (backClicked)="showList()"
+    <app-chat [selectedUser]="selectedUser" [unreadSince]="unreadSince" (backClicked)="showList(userList)"
       (startGroup)="startGroup(userList, $event)"
       (conversationLeft)="onConversationLeft(userList)"></app-chat>
   </section>

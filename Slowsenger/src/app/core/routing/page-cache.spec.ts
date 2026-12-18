@@ -21,8 +21,20 @@ class Chat {
   }
 }
 
-@Component({ template: 'calendar' })
-class Calendar {}
+let partReturns = 0;
+
+/** A part of a page: made once the page is already on the screen. */
+@Component({ selector: 'app-part', template: '' })
+class Part {
+  constructor() {
+    onPageReturn(() => partReturns++);
+  }
+}
+
+@Component({ imports: [Part], template: 'calendar @if (withPart()) { <app-part /> }' })
+class Calendar {
+  readonly withPart = signal(false);
+}
 
 @Component({ template: 'login' })
 class Login {}
@@ -34,6 +46,7 @@ describe('PageCache', () => {
     created = 0;
     destroyed = 0;
     returns = 0;
+    partReturns = 0;
     // jsdom has no element.scrollTo
     Element.prototype.scrollTo ??= function (this: Element, options?: ScrollToOptions | number) {
       if (typeof options === 'object') this.scrollTop = options.top ?? this.scrollTop;
@@ -84,6 +97,16 @@ describe('PageCache', () => {
     await Promise.resolve();
     expect(list.isConnected).toBe(true);
     expect(list.scrollTop).toBe(120);
+  });
+
+  it('tells a part of a kept page too, made once the page was already shown', async () => {
+    const calendar = await harness.navigateByUrl('/calendar', Calendar);
+    calendar.withPart.set(true); // as a page's parts usually are: in its first render, after the navigation
+    await harness.fixture.whenStable();
+    expect(partReturns).toBe(0);
+    await harness.navigateByUrl('/dashboard', Chat);
+    await harness.navigateByUrl('/calendar', Calendar);
+    expect(partReturns).toBe(1);
   });
 
   it('tells a kept page each time it comes back, not when it first opens', async () => {

@@ -24,14 +24,16 @@ export class Dashboard {
     this.activeMobileView = 'chat';
   }
 
-  showList() {
+  /** Back to the list (a phone): the chat is out of sight, so the list no longer keeps it read. */
+  showList(userList: UserList) {
+    userList.closeThread();
     this.activeMobileView = 'list';
   }
 
   /** A group was left: its chat closes and it is gone from the list. */
   onConversationLeft(userList: UserList) {
     this.selectedUser = null;
-    this.showList();
+    this.showList(userList);
     userList.loadAllData();
   }
 

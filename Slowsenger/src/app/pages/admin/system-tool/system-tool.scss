@@ -1,0 +1,135 @@
+@use '../../../styles/variables' as v;
+@use '../admin-tool' as a;
+@use '../../../shared/motion' as m;
+
+@include m.keyframes;
+
+:host {
+    @include a.tool;
+}
+
+// Where the cards come: the big pixel fades out at its top while they come in under it
+.body {
+    position: relative;
+}
+
+.loading {
+    @include m.placeholder-leaves;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+// The key's state: a dot in its status colour and its name, then the date
+.key {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.key-state {
+    display: inline-flex;
+    align-items: baseline;
+    align-self: flex-start;
+    font-weight: 600;
+
+    // The dot changes colour with the state
+    &::before {
+        flex: none;
+        transition: background-color 0.4s ease;
+    }
+}
+
+.key[data-state='expired'] .key-state {
+    @include a.status-dot(a.$critical);
+}
+
+.key[data-state='soon'] .key-state {
+    @include a.status-dot(a.$warning);
+}
+
+.key[data-state='fine'] .key-state {
+    @include a.status-dot(a.$good);
+}
+
+.key-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: a.$muted;
+    }
+
+    input {
+        height: 34px;
+        box-sizing: border-box;
+        padding: 0 10px;
+        border-radius: 10px;
+        border: 1px solid rgb(255 255 255 / 0.16);
+        background-color: rgb(255 255 255 / 0.06);
+        color: v.$secondary-color;
+        color-scheme: dark;
+        font: inherit;
+        font-size: 14px;
+        outline: none;
+
+        // iOS zooms the page into any field under 16px when it is focused
+        @media (pointer: coarse) {
+            font-size: 16px;
+        }
+
+        &:focus {
+            border-color: v.$accent-color;
+        }
+    }
+}
+
+.save {
+    @include a.pill-button;
+    height: 34px;
+}
+
+.figures {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+
+    div {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 2px;
+    }
+
+    dt {
+        font-size: 12px;
+        color: rgb(255 255 255 / 0.6);
+    }
+
+    dd {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+    }
+}
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+@include m.moving {
+    .key-text.is-entering {
+        animation: motionFadeIn 0.35s m.$fade-ease both;
+    }
+}

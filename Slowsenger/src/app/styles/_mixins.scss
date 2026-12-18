@@ -1,83 +1,108 @@
-@use 'sass:list';
-@use 'sass:math';
-
-
-
-@mixin glassEffect($is-filter: false) {
-    //width: 100%;
-   //height: 100%;
-    
+// Frosted, slightly warped glass behind the element
+@mixin glassEffect {
     $liquid-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='liquid-glass-filter' x='0%25' y='0%25' width='100%25' height='100%25' filterUnits='objectBoundingBox'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.01' numOctaves='1' seed='5' result='turbulence' /%3E%3CfeComponentTransfer in='turbulence' result='mapped'%3E%3CfeFuncR type='gamma' amplitude='1' exponent='10' offset='0.5' /%3E%3CfeFuncG type='gamma' amplitude='0' exponent='1' offset='0' /%3E%3CfeFuncB type='gamma' amplitude='0' exponent='1' offset='0.5' /%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur in='turbulence' stdDeviation='3' result='softMap' /%3E%3CfeSpecularLighting in='softMap' surfaceScale='5' specularConstant='1' specularExponent='100' lighting-color='white' result='specLight'%3E%3CfePointLight x='-200' y='-200' z='300' /%3E%3C/feSpecularLighting%3E%3CfeComposite in='specLight' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='litImage' /%3E%3CfeDisplacementMap in='SourceGraphic' in2='softMap' scale='150' xChannelSelector='R' yChannelSelector='G' /%3E%3C/filter%3E%3C/svg%3E#liquid-glass-filter";
 
-    //display: flex;
-    //align-items: center;
-    //justify-content: center;
-    
     backdrop-filter: blur(2px) url($liquid-svg);
-    -webkit-backdrop-filter: blur(2px) url($liquid-svg);
 }
 
 @mixin submitBTN($btn-color, $text-color) {
-        background: $btn-color;
-        color: $text-color;
-        border: none;
-        padding: 15px 40px;
-        border-radius: 25px;
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-        overflow: visible;
-        position: relative;
+    background: $btn-color;
+    color: $text-color;
+    border: none;
+    padding: 15px 40px;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    overflow: visible;
+    position: relative;
 
-        &:hover { transform: scale(1.1); }
+    &:hover { transform: scale(1.1); }
 
-        &::before,
+    &::before,
+    &::after {
+        position: absolute;
+        content: "";
+        width: 150%;
+        left: 50%;
+        height: 100%;
+        transform: translateX(-50%);
+        z-index: -1000;
+        background-repeat: no-repeat;
+    }
+
+    &:active {
+        &::before {
+            top: -70%;
+            background-image: radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, transparent 20%, $btn-color 20%, transparent 30%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, transparent 10%, $btn-color 15%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%);
+            background-size: 10% 10%, 20% 20%, 15% 15%, 20% 20%, 18% 18%, 10% 10%, 15% 15%,
+                10% 10%, 18% 18%;
+            background-position: 50% 120%;
+            animation: greentopBubbles 0.6s ease;
+        }
         &::after {
-            position: absolute;
-            content: "";
-            width: 150%;
-            left: 50%;
-            height: 100%;
-            transform: translateX(-50%);
-            z-index: -1000;
-            background-repeat: no-repeat;
+            bottom: -70%;
+            background-image: radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, transparent 10%, $btn-color 15%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%),
+                radial-gradient(circle, $btn-color 20%, transparent 20%);
+            background-size: 15% 15%, 20% 20%, 18% 18%, 20% 20%, 15% 15%, 20% 20%, 18% 18%;
+            background-position: 50% 0%;
+            animation: greenbottomBubbles 0.6s ease;
+        }
+    }
+
+    // Bubbles burst out above and below on a click
+    @keyframes greentopBubbles {
+        0% {
+            background-position: 5% 90%, 10% 90%, 10% 90%, 15% 90%, 25% 90%, 25% 90%,
+                40% 90%, 55% 90%, 70% 90%;
         }
 
-        &:active {
-            &::before {
-                top: -70%;
-                background-image: radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, transparent 20%, $btn-color 20%, transparent 30%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, transparent 10%, $btn-color 15%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%);
-                background-size: 10% 10%, 20% 20%, 15% 15%, 20% 20%, 18% 18%, 10% 10%, 15% 15%,
-                    10% 10%, 18% 18%;
-                background-position: 50% 120%;
-                animation: greentopBubbles 0.6s ease;
-            }
-            &::after {
-                bottom: -70%;
-                background-image: radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, transparent 10%, $btn-color 15%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%),
-                    radial-gradient(circle, $btn-color 20%, transparent 20%);
-                background-size: 15% 15%, 20% 20%, 18% 18%, 20% 20%, 15% 15%, 20% 20%, 18% 18%;
-                background-position: 50% 0%;
-                animation: greenbottomBubbles 0.6s ease;
-            }
+        50% {
+            background-position: 0% 80%, 0% 20%, 10% 40%, 20% 0%, 30% 30%, 22% 50%,
+                50% 50%, 65% 20%, 90% 30%;
         }
+
+        100% {
+            background-position: 0% 70%, 0% 10%, 10% 30%, 20% -10%, 30% 20%, 22% 40%,
+                50% 40%, 65% 10%, 90% 20%;
+            background-size: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
+        }
+    }
+
+    @keyframes greenbottomBubbles {
+        0% {
+            background-position: 10% -10%, 30% 10%, 55% -10%, 70% -10%, 85% -10%,
+                70% -10%, 70% 0%;
+        }
+
+        50% {
+            background-position: 0% 80%, 20% 80%, 45% 60%, 60% 100%, 75% 70%, 95% 60%,
+                105% 0%;
+        }
+
+        100% {
+            background-position: 0% 90%, 20% 90%, 45% 70%, 60% 110%, 75% 80%, 95% 70%,
+                110% 10%;
+            background-size: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
+        }
+    }
 }
 
-@mixin PokeMeLink($text-color, $font-size: 1rem){
+@mixin PokeMeLink($text-color, $font-size: 1rem) {
     text-decoration: none;
     font-size: $font-size;
     color: $text-color;
@@ -89,7 +114,7 @@
     &:focus::after,
     &:hover::after {
         width: 100%;
-        left: 0%;
+        left: 0;
     }
 
     &::after {
@@ -105,169 +130,7 @@
     }
 }
 
-// The rim's colours turn with this angle; registered so it can be animated
-@property --rim-angle {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 0deg;
-}
-
-// Hovered or focused: the knob slides to the right, the label to the left, and the light catches it
-@mixin startBTNActive {
-    padding: 0 calc(3rem + 14px) 0 26px;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-        0 10px 30px -10px rgba(0, 0, 0, 0.6),
-        0 0 28px rgba(140, 170, 255, 0.3);
-    // The letters split slightly into red and blue, as if seen through the glass
-    text-shadow: -0.6px 0 rgba(255, 70, 130, 0.65), 0.6px 0 rgba(70, 200, 255, 0.65);
-
-    .container {
-        left: calc(100% - 3rem + 4px);
-    }
-}
-
-// Frosted glass pill with a round knob that slides across. Now and then a streak of light sweeps over
-// it and breaks into the spectrum at its edges, like light refracted in glass; the rim shimmers too.
-@mixin startBTN($text-color, $font-size: .95rem) {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    align-self: flex-start;
-    display: flex;
-    align-items: center;
-    height: 3rem;
-    padding: 0 26px 0 calc(3rem + 14px); // the knob is on the left
-    border-radius: 60px;
-    font-size: $font-size;
-    font-weight: bold;
-    letter-spacing: 2px;
-    white-space: nowrap;
-    color: $text-color;
-    text-decoration: none;
-    cursor: pointer;
-
-    // Lighter at the top, a bright top edge and a soft shadow underneath
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-        0 10px 30px -10px rgba(0, 0, 0, 0.6);
-    transition:
-        padding 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-        box-shadow 0.3s ease,
-        text-shadow 0.3s ease,
-        transform 0.15s ease;
-
-    // The global * rule gives every element its own colour; here the arrow follows the knob
-    * {
-        color: inherit;
-        cursor: inherit;
-    }
-
-    // The light streak: white in the middle, the spectrum on both sides
-    &::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 1;
-        width: 70%;
-        background: linear-gradient(100deg,
-            transparent 15%,
-            rgba(255, 60, 120, 0.35) 30%,
-            rgba(255, 200, 60, 0.4) 38%,
-            rgba(255, 255, 255, 0.85) 47%,
-            rgba(255, 255, 255, 0.85) 53%,
-            rgba(60, 255, 190, 0.4) 62%,
-            rgba(80, 130, 255, 0.35) 70%,
-            transparent 85%);
-        mix-blend-mode: screen;
-        filter: blur(1px);
-        transform: translateX(-120%) skewX(-20deg);
-        pointer-events: none;
-        animation: glint 5s cubic-bezier(0.4, 0, 0.2, 1) 2.8s infinite; // after the welcome animation
-    }
-
-    // The rim: a 1px border whose colours turn slowly
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        padding: 1px;
-        border-radius: inherit;
-        background: conic-gradient(from var(--rim-angle),
-            rgba(255, 255, 255, 0.55),
-            rgba(255, 140, 200, 0.4) 15%,
-            rgba(255, 255, 255, 0.08) 30%,
-            rgba(120, 200, 255, 0.5) 50%,
-            rgba(255, 255, 255, 0.08) 70%,
-            rgba(170, 255, 210, 0.4) 85%,
-            rgba(255, 255, 255, 0.55));
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-        animation: rimTurn 8s linear infinite;
-    }
-
-    // A glass bead with the arrow
-    .container {
-        position: absolute;
-        top: 4px;
-        left: 4px;
-        width: calc(3rem - 8px);
-        height: calc(3rem - 8px);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: 50%;
-        color: #1b1b22;
-        background: radial-gradient(circle at 30% 25%, #ffffff 0%, rgba(255, 255, 255, 0.92) 45%, rgba(214, 224, 255, 0.78) 100%);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 -2px 4px rgba(40, 60, 120, 0.18);
-        transition: left 0.45s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    // Touch screens have no hover: there the label simply stays where it is
-    @media (hover: hover) {
-        &:hover {
-            @include startBTNActive;
-        }
-    }
-
-    &:focus-visible {
-        @include startBTNActive;
-        outline: 2px solid rgba(255, 255, 255, 0.8);
-        outline-offset: 3px;
-    }
-
-    // One sweep as the pointer arrives. Not inside @media: Angular gives the keyframes a per-component
-    // name, but does not rename the reference there, so the animation would not be found.
-    &:hover::before,
-    &:focus-visible::before {
-        animation: glintOnce 0.9s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    &:active {
-        transform: scale(0.97);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &::before,
-        &:hover::before,
-        &:focus-visible::before,
-        &::after {
-            animation: none;
-        }
-    }
-}
-
-@mixin slimeBackground() {
+@mixin slimeBackground {
     .background {
         overflow: hidden;
         position: absolute;
@@ -283,7 +146,7 @@
 
         #slime-1 {
             width: 50vw; height: 50vw;
-            background: linear-gradient(135deg, #007aff 0%, #0087fe 100%); 
+            background: linear-gradient(135deg, #007aff 0%, #0087fe 100%);
             top: -25%; left: -25%;
         }
 
@@ -304,15 +167,19 @@
         z-index: 1;
         pointer-events: none;
 
-        .svg-filter { position: absolute; }
-
         [class|="cell"] {
             width: 10%;
             height: 100vh;
             .glass-effect {
-                @include glassEffect(false);
+                @include glassEffect;
             }
         }
+    }
+
+    @keyframes liquid-morph {
+        0% { transform: translate(0, 0) scale(1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+        50% { transform: translate(10vw, 5vh) scale(1.1); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+        100% { transform: translate(-5vw, -10vh) scale(0.9); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
     }
 }
 
@@ -320,7 +187,6 @@
     text-align: center;
     position: relative;
     max-width: 400px;
-    width: 90%;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -351,17 +217,62 @@
             background-size: contain;
             background-repeat: no-repeat;
             background-position: center;
+            @include cardIntro(0.15s);
         }
 
+        // The two halves of the line grow out from the logo
         .outline-1, .outline-2 {
             background-color: grey;
             flex-grow: 1;
             height: 2px;
+            transform: scaleX(0);
+            opacity: 0;
+            animation: lineGrow 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
         }
 
-        .outline-1 { border-radius: 5px 0 0 5px; }
-        .outline-2 { border-radius: 0 5px 5px 0; }
+        .outline-1 {
+            border-radius: 5px 0 0 5px;
+            transform-origin: right center;
+        }
+
+        .outline-2 {
+            border-radius: 0 5px 5px 0;
+            transform-origin: left center;
+        }
     }
+
+    @keyframes fadeBlurDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+            filter: blur(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+        }
+    }
+
+    @keyframes lineGrow {
+        from {
+            transform: scaleX(0);
+            opacity: 0;
+        }
+
+        to {
+            transform: scaleX(1);
+            opacity: 1;
+        }
+    }
+}
+
+// A part of an authCardBase card coming in: it falls into place out of a blur, $delay after the page
+// opens (the keyframes come with authCardBase)
+@mixin cardIntro($delay: 0s) {
+    opacity: 0;
+    animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) $delay forwards;
 }
 
 @mixin floatingInput($primary-color, $secondary-color, $accent-color) {
@@ -379,7 +290,7 @@
         padding: 1rem;
         font-size: 1rem;
         color: $secondary-color;
-        transition: border 150ms cubic-bezier(0.4,0,0.2,1);
+        transition: border 150ms cubic-bezier(0.4, 0, 0.2, 1);
 
         &:focus, &:valid {
             outline: none;
@@ -400,72 +311,84 @@
         color: $secondary-color;
         pointer-events: none;
         transform: translateY(1rem);
-        transition: 150ms cubic-bezier(0.4,0,0.2,1);
+        transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    // The eye button at the right end of a password field
+    .toggle-btn {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: none;
+        color: $secondary-color;
+        @include touchTarget($position: null);
     }
 }
 
-@mixin skeletonEffect($border-radius: 4px) {
-  background: linear-gradient(
-    90deg, 
-    rgba(255, 255, 255, 0.04) 25%, 
-    rgba(255, 255, 255, 0.12) 50%, 
-    rgba(255, 255, 255, 0.04) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeletonPulse 1.5s infinite linear;
-  border-radius: $border-radius; // default, can be overridden
-}
+// On a touch screen, a small control is easier to hit, and looks the same: an invisible ::after reaches
+// out around it until the target is at least $size each way (inset: a percentage of its own height for
+// top and bottom, of its width for left and right). The ::after must be free. $position makes the control
+// the ::after's box; pass null for one that is already positioned (absolute, fixed).
+@mixin touchTarget($size: 40px, $position: relative) {
+    @media (pointer: coarse) {
+        @if $position {
+            position: $position;
+        }
 
-// One tile of the pixelSkeleton mosaic as an SVG data URI: $cols cells per row, one white cell per
-// opacity in $opacities (row by row), each $cell px square.
-@function pixelMosaicTile($cols, $opacities, $cell: 8) {
-  $rows: math.ceil(math.div(list.length($opacities), $cols));
-  $rects: '';
-  @for $i from 0 to list.length($opacities) {
-    $x: ($i % $cols) * $cell;
-    $y: math.floor(math.div($i, $cols)) * $cell;
-    $rects: $rects + "%3Crect x='#{$x}' y='#{$y}' width='#{$cell}' height='#{$cell}' fill-opacity='#{list.nth($opacities, $i + 1)}'/%3E";
-  }
-  @return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='#{$cols * $cell}' height='#{$rows * $cell}' fill='white' shape-rendering='crispEdges'%3E#{$rects}%3C/svg%3E";
-}
-
-// The pixelSkeleton tiles and keyframes, defined once on the page (styles.scss). Inlined into every
-// component that uses the skeleton they would push its stylesheet over the size budget.
-@mixin pixelSkeletonGlobals {
-  :root {
-    --pixel-mosaic-a: url("#{pixelMosaicTile(8, (
-      .05 .03 .08 0 0 .11 0 .05
-      .11 0 .11 .03 0 0 .08 .08
-      0 .03 0 .11 .08 0 .11 0
-      .03 .11 0 .11 .11 .08 0 .03
-    ))}");
-    --pixel-mosaic-b: url("#{pixelMosaicTile(5, (
-      0 0 .03 .06 0
-      0 .03 0 0 .06
-      .03 0 .06 0 0
-    ))}");
-    --pixel-drift: pixelDrift 4.8s steps(24) infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      --pixel-drift: none;
+        &::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, calc((100% - #{$size}) / 2));
+        }
     }
-  }
-
-  // Both tiles move one 8px block per step (the first sideways, the second down), so after 24 steps
-  // each is back where it started
-  @keyframes pixelDrift {
-    to { background-position: -192px 0, 0 192px; }
-  }
 }
 
-// Loading placeholder made of 8px blocks that flicker, like a picture still coming in over a slow
-// line. Two tiles of different sizes (64×32 and 40×24) drift over each other a block at a time, so the
-// pattern never visibly repeats. Put it on an empty element; when the content arrives, PixelReveal
-// (shared/pixel-reveal) sharpens it from the same blocks. Needs pixelSkeletonGlobals on the page.
-@mixin pixelSkeleton($border-radius: 4px) {
-  border-radius: $border-radius;
-  background: var(--pixel-mosaic-a), var(--pixel-mosaic-b), rgba(255, 255, 255, 0.04);
-  animation: var(--pixel-drift);
+// Hidden on screen, still read out by screen readers
+@mixin srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// Thin frosted scrollbar for a scrolling list. $track-margin keeps the track clear of the blurred
+// edges at the top and bottom. Include it after the element's own declarations.
+@mixin glassScrollbar($track-margin) {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.5) rgb(255 255 255 / 0.08);
+    scrollbar-gutter: stable;
+
+    // Browsers that ignore scrollbar-color style the scrollbar through these
+    &::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: rgb(255 255 255 / 0.08);
+        border-radius: 10px;
+        margin: $track-margin;
+        border: 1px solid rgb(255 255 255 / 0.06);
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 10px;
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.35));
+        border: 2px solid rgb(17 17 17 / 0.35);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.48));
+    }
 }
 
 // Grey film grain over the parent (which needs a position). Put it on an empty element.
@@ -481,71 +404,4 @@
     background-image: url($noise-svg);
     opacity: $opacity;
     mix-blend-mode: $blend;
-}
-
-// -------------------------------------------------------------------------
-// ----------------------------- Animations --------------------------------
-// -------------------------------------------------------------------------
-
-@keyframes liquid-morph {
-    0% { transform: translate(0, 0) scale(1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-    50% { transform: translate(10vw, 5vh) scale(1.1); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
-    100% { transform: translate(-5vw, -10vh) scale(0.9); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-}
-
-@keyframes greentopBubbles {
-  0% {
-    background-position: 5% 90%, 10% 90%, 10% 90%, 15% 90%, 25% 90%, 25% 90%,
-      40% 90%, 55% 90%, 70% 90%;
-  }
-
-  50% {
-    background-position: 0% 80%, 0% 20%, 10% 40%, 20% 0%, 30% 30%, 22% 50%,
-      50% 50%, 65% 20%, 90% 30%;
-  }
-
-  100% {
-    background-position: 0% 70%, 0% 10%, 10% 30%, 20% -10%, 30% 20%, 22% 40%,
-      50% 40%, 65% 10%, 90% 20%;
-    background-size: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
-  }
-}
-
-@keyframes greenbottomBubbles {
-  0% {
-    background-position: 10% -10%, 30% 10%, 55% -10%, 70% -10%, 85% -10%,
-      70% -10%, 70% 0%;
-  }
-
-  50% {
-    background-position: 0% 80%, 20% 80%, 45% 60%, 60% 100%, 75% 70%, 95% 60%,
-      105% 0%;
-  }
-
-  100% {
-    background-position: 0% 90%, 20% 90%, 45% 70%, 60% 110%, 75% 80%, 95% 70%,
-      110% 10%;
-    background-size: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
-  }
-}
-
-@keyframes skeletonPulse {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-
-// startBTN: a sweep, then a pause until the next one
-@keyframes glint {
-    0% { transform: translateX(-120%) skewX(-20deg); }
-    35%, 100% { transform: translateX(160%) skewX(-20deg); }
-}
-
-@keyframes glintOnce {
-    from { transform: translateX(-120%) skewX(-20deg); }
-    to { transform: translateX(160%) skewX(-20deg); }
-}
-
-@keyframes rimTurn {
-    to { --rim-angle: 360deg; }
 }

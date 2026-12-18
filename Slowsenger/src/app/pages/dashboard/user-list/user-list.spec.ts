@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
+import { AdminDataService } from '../../../core/admin/admin-data.service';
 import { SlowsengerDataService } from '../../../core/supabase/slowsenger-data.service';
 import { SupabaseService } from '../../../core/supabase/supabase.service';
 import { AppUserSummary, NicknameRow, UnifiedThreadRow } from '../../../core/supabase/supabase.types';
@@ -67,10 +68,15 @@ describe('UserList', () => {
     const supabase = {
       getSession: async () => ({ data: { session: { access_token: 'token' } }, error: null }),
       client: { channel: () => channel, removeChannel: vi.fn() },
+      user$: of(null), // the taskbar's
     };
     await TestBed.configureTestingModule({
       imports: [UserList],
-      providers: [{ provide: SlowsengerDataService, useValue: data }, { provide: SupabaseService, useValue: supabase }],
+      providers: [
+        { provide: SlowsengerDataService, useValue: data },
+        { provide: SupabaseService, useValue: supabase },
+        { provide: AdminDataService, useValue: { isAdmin$: of(false) } }, // the taskbar asks
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(UserList);
@@ -81,6 +87,74 @@ describe('UserList', () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it('shows one big pixel over the whole panel while loading, and the list once loaded', async () => {
+    component.isLoading.set(true);
+    await settle();
+    const panel = host.querySelector('.chat-list-container.skeleton-mode');
+    expect(panel?.getAttribute('aria-hidden')).toBe('true');
+    expect(panel?.children.length).toBe(1);
+    expect(panel?.firstElementChild?.classList).toContain('skeleton-fill');
+    expect(host.querySelector('.top-menu, .list-item')).toBeNull();
+
+    component.isLoading.set(false);
+    await settle();
+    expect(host.querySelector('.skeleton-mode')).toBeNull();
+    expect(host.querySelector('.top-menu')).not.toBeNull();
+  });
+
+  it('closes the new message window with Escape', async () => {
+    component.openNewMessageModal();
+    await settle();
+    expect(host.querySelector('.new-message-overlay')).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(component.isNewMessageOpen()).toBe(false);
+    expect(host.querySelector('.new-message-overlay')).toBeNull();
+  });
+
+  it('opens the search ready to type in, and closes it with Escape, the whole list back', async () => {
+    host.querySelector<HTMLButtonElement>('.search-btn')!.click();
+    await settle();
+    const field = host.querySelector<HTMLInputElement>('.search-input')!;
+    expect(component.isSearchActive).toBe(true);
+    expect(document.activeElement).toBe(field);
+
+    field.value = 'zzz';
+    field.dispatchEvent(new Event('input'));
+    await settle();
+    expect(host.querySelectorAll('.item-row').length).toBe(0);
+
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(component.isSearchActive).toBe(false);
+    expect(component.searchTerm()).toBe('');
+    expect(field.value).toBe('');
+    expect(host.querySelectorAll('.item-row').length).toBe(1);
+  });
+
+  it('opens the search with "/", the new message with N', async () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }));
+    await settle();
+    expect(component.isNewMessageOpen()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+
+    const slash = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(slash);
+    await settle();
+    expect(component.isSearchActive).toBe(true);
+    expect(slash.defaultPrevented).toBe(true); // not typed into the field it opens
+  });
+
+  // Shown on phones only (user-list.scss)
+  it('closes the new message window with its close button', async () => {
+    component.openNewMessageModal();
+    await settle();
+    (host.querySelector('.new-message-close[aria-label="Close"]') as HTMLButtonElement).click();
+    await settle();
+    expect(component.isNewMessageOpen()).toBe(false);
+  });
 
   it('leaves out a conversation deleted from the list until something is written in it again', async () => {
     const cleared = { ...thread, last_message_at: '2026-11-24T10:00:00.000Z', cleared_at: '2026-11-24T10:00:00.000Z' };
@@ -129,6 +203,24 @@ describe('UserList', () => {
       expect(data['markThreadRead']).toHaveBeenCalledWith('t1');
       expect(host.querySelector('.user-name.is-unread')).toBeNull();
     });
+
+    // A phone's back button: the chat is out of sight, so what comes into it is not read
+    it('counts what comes into a closed chat as unread again', async () => {
+      data['getUnifiedThreads'].mockReturnValue(of([{ ...thread, last_message_at: '2026-11-24T10:00:00.000Z' }]));
+      data['getThreadReadTimes'].mockImplementation(() => of({ t1: '2026-11-24T09:00:00.000Z' }));
+      data['markThreadRead'] = vi.fn(() => of(undefined));
+      component.loadAllData();
+      await settle();
+      host.querySelector<HTMLElement>('.item-row')!.click();
+      await settle();
+
+      component.closeThread();
+      data['markThreadRead'].mockClear();
+      realtime!({ new: { conversation: 'dm:anna:me' } }); // the conversation of t1
+      await wait();
+      expect(data['markThreadRead']).not.toHaveBeenCalled();
+      expect(host.querySelector('.user-name.is-unread')).not.toBeNull();
+    });
   });
 
   it('tells when a chat was last read, right before opening it (opening marks it read)', async () => {
@@ -149,6 +241,14 @@ describe('UserList', () => {
     host.querySelector<HTMLElement>('.item-row')!.click(); // again: read just now
     await settle();
     expect(new Date(order[0].replace('since ', '')).getTime()).toBeGreaterThan(Date.parse('2026-11-23T10:00:00.000Z'));
+  });
+
+  it('swipes a row that was touched at the very left edge of the screen', async () => {
+    component.onSwipeStart(new MouseEvent('mousedown', { clientX: 0, clientY: 100 }), 't1');
+    component.onSwipeMove(new MouseEvent('mousemove', { clientX: 60, clientY: 100 }));
+    component.onSwipeEnd('t1');
+    await settle();
+    expect(component.activeRightSwipedId()).toBe('t1');
   });
 
   it('has no separate group button any more: groups start from the new message', () => {

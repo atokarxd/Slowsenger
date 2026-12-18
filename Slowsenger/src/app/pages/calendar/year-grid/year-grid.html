@@ -1,0 +1,37 @@
+@for (page of [year()]; track page) {
+  <div class="year-page" [attr.data-slide]="slide() || null">
+    @for (mini of months(); track mini.key) {
+      <button type="button" class="mini-month" appCursorGlow [class.is-current]="mini.month === month()"
+        [attr.data-zoom-anchor]="mini.key" [attr.aria-label]="mini.label" [style.--i]="$index"
+        (click)="monthOpened.emit(mini.month)">
+        <span class="mini-head">
+          <span class="mini-name">{{ mini.name }}</span>
+          @if (mini.due) {
+            <span class="mini-count">{{ mini.due }}</span>
+          }
+        </span>
+
+        <span class="mini-weekdays" aria-hidden="true">
+          @for (weekday of weekdays; track $index) {
+            <span>{{ weekday }}</span>
+          }
+        </span>
+
+        <span class="mini-days" aria-hidden="true">
+          @for (day of mini.days; track $index) {
+            <span class="mini-day" [class.is-today]="day.isToday">
+              @if (day.date) {
+                <span class="mini-number">{{ day.date }}</span>
+                <span class="mini-dots">
+                  @for (dot of day.dots; track dot.id) {
+                    <span class="mini-dot" [attr.data-status]="dot.status" [style.--person-color]="dot.color"></span>
+                  }
+                </span>
+              }
+            </span>
+          }
+        </span>
+      </button>
+    }
+  </div>
+}

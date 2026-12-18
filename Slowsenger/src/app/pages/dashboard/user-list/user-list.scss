@@ -1,7 +1,15 @@
 @use '../../../styles/variables' as v;
 @use '../../../styles/mixins' as m;
+@use '../../../shared/icon-motion' as im;
 
 $list-top-blur: 40px; // height of the blur over the top of the list (also the list's top padding)
+
+// Holds the loading placeholder while it fades out over the list (.skeleton-mode.is-leaving)
+:host {
+  display: block;
+  position: relative;
+  height: 100%;
+}
 
 .chat-list-container {
   position: relative;
@@ -11,7 +19,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
   display: flex;
   flex-direction: column;
   color: v.$secondary-color;
-  border-right: var(--panel-edge, 1px solid rgba(255, 255, 255, .1)); // none on phones (dashboard.scss)
+  border-right: var(--panel-edge, 1px solid rgb(255 255 255 / 0.1)); // none on phones (dashboard.scss)
   border-radius: var(--panel-radius, 16px); // 0 on phones (dashboard.scss)
   // Clips the content to the rounded corners. Not overflow: hidden: inside a rounded overflow clip
   // Chrome ignores the masks of app-progressive-blur's layers, and the blur loses its gradient.
@@ -23,7 +31,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     cursor: grabbing !important;
   }
 
-  /* --- Top Menu --- */
+  // --- Top Menu ---
   .top-menu {
     display: flex;
     justify-content: flex-end;
@@ -45,8 +53,6 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       transition: color 0.2s;
       width: 44px;
       height: 44px;
-      min-width: 44px;
-      min-height: 44px;
       border-radius: 50%;
       flex-shrink: 0;
     }
@@ -68,14 +74,14 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         color: v.$secondary-color;
         outline: none;
         padding: 0;
-        font-size: 14px;
+        font-size: var(--field-font-size, 14px); // 16px on a touch screen (styles.scss)
         transition: all 0.3s ease;
-        &::placeholder { color: rgba(255, 255, 255, 0.3); }
+        &::placeholder { color: rgb(255 255 255 / 0.3); }
       }
 
       &.active {
         width: 100%;
-        background-color: rgba(255, 255, 255, 0.08);
+        background-color: rgb(255 255 255 / 0.08);
         .search-input { width: 100%; opacity: 1; padding-left: 5px; }
         .icon-btn { color: white; }
       }
@@ -99,12 +105,12 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     }
   }
 
-  /* --- Pinned Section --- */
+  // --- Pinned Section ---
   .pinned-section {
     display: flex;
     justify-content: center;
     gap: 16px;
-    padding: 0 20px 20px 20px;
+    padding: 0 20px 20px;
 
     .pinned-user {
       position: relative;
@@ -138,18 +144,17 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background: rgba(30, 30, 30, 0.85);
-        border: 1.5px solid rgba(255, 255, 255, 0.25);
-        color: rgba(255, 255, 255, 0.9);
+        background: rgb(30 30 30 / 0.85);
+        border: 1.5px solid rgb(255 255 255 / 0.25);
+        color: rgb(255 255 255 / 0.9);
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         padding: 0;
-        opacity: 0;
-        transform: scale(0.7);
         transition: opacity 0.15s, transform 0.15s;
         z-index: 2;
+        // Hidden until hover: see .unpin-btn below
       }
 
       &:hover {
@@ -159,7 +164,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     }
   }
 
-  /* --- Label Select --- */
+  // --- Label Select ---
   .label-select {
     position: relative;
     margin: 0 12px 14px;
@@ -171,10 +176,10 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       align-items: center;
       gap: 9px;
       padding: 9px 14px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgb(255 255 255 / 0.05);
+      border: 1px solid rgb(255 255 255 / 0.1);
       border-radius: 10px;
-      color: rgba(255, 255, 255, 0.7);
+      color: rgb(255 255 255 / 0.7);
       font-size: 13px;
       font-family: v.$font-family-chat;
       cursor: pointer;
@@ -183,7 +188,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       .trigger-text { flex: 1; text-align: left; }
 
       .trigger-badge {
-        background: rgba(33, 150, 243, 0.3);
+        background: rgb(33 150 243 / 0.3);
         border-radius: 999px;
         font-size: 11px;
         font-weight: 600;
@@ -198,15 +203,15 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       }
 
       &:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.18);
+        background: rgb(255 255 255 / 0.08);
+        border-color: rgb(255 255 255 / 0.18);
         color: v.$secondary-color;
       }
     }
 
     &.open .label-select-trigger {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.2);
+      background: rgb(255 255 255 / 0.08);
+      border-color: rgb(255 255 255 / 0.2);
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
       border-bottom-color: transparent;
@@ -215,30 +220,23 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     }
 
     .label-dropdown {
-      @include m.glassEffect();
-
-      // Override glassEffect defaults
       position: absolute;
       top: 100%;
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       z-index: 50;
-      flex-direction: column;
-      align-items: stretch;
-      justify-content: flex-start;
-      height: auto;
-
-      background: rgba(18, 18, 18, 0.97);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgb(18 18 18 / 0.8);
+      border: 1px solid rgb(255 255 255 / 0.2);
       border-top: none;
       border-radius: 0 0 10px 10px;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
       animation: dropdownOpen 0.15s ease-out;
+      @include m.glassEffect;
 
       > .dropdown-item,
       > .dropdown-item-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        width: 100%;
+        border-top: 1px solid rgb(255 255 255 / 0.05);
       }
 
       .dropdown-item-row {
@@ -254,7 +252,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         padding: 10px 14px;
         background: none;
         border: none;
-        color: rgba(255, 255, 255, 0.5);
+        color: rgb(255 255 255 / 0.5);
         font-size: 13px;
         font-family: v.$font-family-chat;
         cursor: pointer;
@@ -265,7 +263,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
         .dropdown-badge {
           margin-left: auto;
-          background: rgba(255, 255, 255, 0.12);
+          background: rgb(255 255 255 / 0.12);
           border-radius: 999px;
           font-size: 11px;
           font-weight: 600;
@@ -275,14 +273,14 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
         &.active {
           color: v.$secondary-color;
-          background: rgba(33, 150, 243, 0.12);
+          background: rgb(33 150 243 / 0.12);
           svg { opacity: 1; }
-          .dropdown-badge { background: rgba(33, 150, 243, 0.3); }
+          .dropdown-badge { background: rgb(33 150 243 / 0.3); }
         }
 
         &:hover:not(.active) {
-          color: rgba(255, 255, 255, 0.8);
-          background: rgba(255, 255, 255, 0.04);
+          color: rgb(255 255 255 / 0.8);
+          background: rgb(255 255 255 / 0.04);
           svg { opacity: 0.85; }
         }
       }
@@ -293,7 +291,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         align-self: stretch;
         background: none;
         border: none;
-        color: rgba(255, 255, 255, 0.18);
+        color: rgb(255 255 255 / 0.18);
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -304,7 +302,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     }
   }
 
-  /* --- List --- */
+  // --- List ---
   // The list's place in the column; the top blur sits over its top edge, where rows scroll away
   .user-list-area {
     position: relative;
@@ -328,45 +326,21 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     display: flex;
     flex-direction: column;
 
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 88%, transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 88%, transparent 100%);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.08);
-    scrollbar-gutter: stable;
-
-    &::-webkit-scrollbar { width: 10px; }
-
-    &::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      margin: 12px 0;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.35));
-      border: 2px solid rgba(17, 17, 17, 0.35);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.48));
-    }
+    @include m.glassScrollbar(12px 0);
 
     .list-item {
       position: relative;
       flex-shrink: 0; // overflow: hidden would let rows collapse instead of scrolling
       overflow: hidden;
-      border-bottom: 1px solid rgba(255, 255, 255, .1);
+      border-bottom: 1px solid rgb(255 255 255 / 0.1);
       touch-action: pan-y;
       user-select: none;
 
       .label-swipe-action {
         position: absolute;
+        inset-block: 0;
         left: 0;
-        top: 0;
-        bottom: 0;
         width: 80px;
         z-index: 0;
         display: flex;
@@ -425,14 +399,20 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         flex: 1;
       }
 
+      // One line each, cut off with an ellipsis
+      .user-name,
+      .group-members,
+      .user-label-tag {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       .user-name {
         font-size: 15px;
         font-weight: 400;
         letter-spacing: 0.3px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: rgba(255, 255, 255, 0.7);
+        color: rgb(255 255 255 / 0.7);
         transition: color 0.15s;
 
         &.is-unread {
@@ -444,18 +424,12 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       // Who else is in a group, under its name
       .group-members {
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.5);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        color: rgb(255 255 255 / 0.5);
       }
 
       .user-label-tag {
         font-size: 11px;
         color: #a78bfa;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
 
       .unread-dot {
@@ -469,9 +443,8 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
       .swipe-actions {
         position: absolute;
+        inset-block: 0;
         right: 0;
-        top: 0;
-        bottom: 0;
         width: 120px;
         display: flex;
         z-index: 0;
@@ -495,18 +468,17 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     }
   }
 
-  /* --- Taskbar --- */
+  // --- Taskbar ---
   // The list blurs more and more as it passes under the taskbar
   > app-progressive-blur {
-    inset: auto 0 0 0;
+    inset: auto 0 0;
     height: 100px;
     z-index: 5; // above .item-row (1), below the taskbar (10)
   }
 
   app-taskbar {
     position: absolute;
-    left: 12px;
-    right: 12px;
+    inset-inline: 12px;
     bottom: 12px;
     z-index: 10; // above .item-row (1), below .label-dropdown (50)
     display: flex;
@@ -515,43 +487,46 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 }
 
 // --- SKELETON ---
-.skeleton-mode {
-  .skeleton-icon, .skeleton-avatar-lg, .skeleton-avatar, .skeleton-text, .skeleton-label-section {
-    @include m.pixelSkeleton(50%);
-  }
-  .skeleton-icon {
-    width: 44px; height: 44px;
-  }
-  .skeleton-avatar-lg {
-    width: 54px; height: 54px;
-  }
-  .skeleton-avatar {
-    width: 42px; height: 42px;
-  }
-  .skeleton-text {
-    width: 60%; height: 16px;
-    border-radius: 8px;
-  }
-  .skeleton-label-section {
-    margin: 0 12px 14px;
-    height: 36px;
-    border-radius: 10px;
-  }
+// Loading: one big pixel fills the whole panel (--big-pixel in styles.scss); the panel's clip-path
+// rounds its corners
+.skeleton-mode .skeleton-fill {
+  flex: 1;
+  background-color: var(--big-pixel);
+  animation: var(--big-pixel-breathe);
 }
 
-// --- NEW MESSAGE MODAL ---
-.new-message-overlay {
+// Loaded: the big pixel fades out over the list coming in its place, so the two overlap instead of
+// cutting from one to the other; quickly, as the chat's (.chat-window.is-leaving in chat.scss)
+.skeleton-mode.is-leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: skeletonOut 0.22s cubic-bezier(0, 0, 0.2, 1) forwards;
+}
+
+@keyframes skeletonOut {
+  to { opacity: 0; }
+}
+
+// A dimmed, blurred screen with a window in its middle
+@mixin overlay($z-index, $blur: 5px, $fade: 0.2s) {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  visibility: visible; // shows over the chat on a phone, though the list itself is hidden (dashboard.scss)
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(5px);
+  z-index: $z-index;
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur($blur);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: fadeIn 0.2s ease-out;
+  animation: fadeIn $fade ease-out;
+}
+
+// --- NEW MESSAGE MODAL ---
+.new-message-overlay {
+  @include overlay(100);
+  visibility: visible; // shows over the chat on a phone, though the list itself is hidden (dashboard.scss)
 
   // Closing (a click outside, or the chat started): the way it came in, backwards and a little quicker
   &.is-leaving {
@@ -564,8 +539,8 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
   }
 
   .new-message-card {
-    background-color: rgba(25, 25, 25, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgb(25 25 25 / 0.95);
+    border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 16px;
     padding: 24px;
     width: 100%;
@@ -573,26 +548,61 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     display: flex;
     flex-direction: column;
     gap: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
 
-    h3 { margin: 0 0 8px; color: v.$secondary-color; font-size: 18px; }
+    h3 { margin: 0; color: v.$secondary-color; font-size: 18px; }
+
+    .new-message-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    // The × of the Today panel, on phones only (upright, or lying with a short screen); elsewhere a click
+    // outside or Escape closes the window. Without the glass filter of its round-button mixin: over the
+    // card it doesn't show, and its long SVG would take this stylesheet over its size budget.
+    .new-message-close {
+      display: none;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgb(255 255 255 / 0.1);
+      background-color: rgb(32 32 32 / 0.7);
+      color: v.$secondary-color;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+      }
+
+      @media (width <= 767px), (height <= 539px) {
+        display: grid;
+        place-items: center;
+      }
+    }
 
     .input-group {
       display: flex;
       flex-direction: column;
       gap: 6px;
 
-      label { font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+      label { font-size: 13px; color: rgb(255 255 255 / 0.6); }
 
       .custom-input {
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background-color: rgb(0 0 0 / 0.3);
+        border: 1px solid rgb(255 255 255 / 0.1);
         border-radius: 12px;
         padding: 12px 16px;
         color: v.$secondary-color;
         outline: none;
         transition: border-color 0.2s;
         &:focus { border-color: v.$accent-color; }
+        // The browser's own font size, but 16px on a touch screen: see .custom-input below
       }
 
       // To: the people added as chips, then a borderless field for the next one, in one box that looks
@@ -644,7 +654,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
   gap: 6px;
   padding: 3px 4px 3px 3px;
   border-radius: v.$radius-pill;
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgb(255 255 255 / 0.1);
   font-size: 13px;
 
   img {
@@ -665,11 +675,11 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgb(255 255 255 / 0.6);
     cursor: pointer;
 
     svg { background: transparent; color: inherit; }
-    &:hover { background-color: rgba(255, 255, 255, 0.12); color: white; }
+    &:hover { background-color: rgb(255 255 255 / 0.12); color: white; }
     &:focus-visible { outline: 2px solid v.$accent-color; }
   }
 }
@@ -681,7 +691,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
   border: none;
   background: transparent;
   color: v.$secondary-color;
-  font-size: 14px;
+  font-size: var(--field-font-size, 14px); // 16px on a touch screen (styles.scss)
   outline: none;
 }
 
@@ -694,34 +704,25 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 .empty-list {
   padding: 32px 20px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgb(255 255 255 / 0.4);
   font-size: 14px;
 }
 
 // --- DELETE CONFIRM ---
 .confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: fadeIn 0.15s ease-out;
+  @include overlay(200, 4px, 0.15s);
 
   .confirm-dialog {
-    background: rgba(25, 25, 25, 0.97);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgb(25 25 25 / 0.97);
+    border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 16px;
     padding: 28px 24px 20px;
     max-width: 320px;
     width: 100%;
     text-align: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
 
-    p { color: rgba(255, 255, 255, 0.9); font-size: 15px; margin: 0 0 20px; line-height: 1.5; }
+    p { color: rgb(255 255 255 / 0.9); font-size: 15px; margin: 0 0 20px; line-height: 1.5; }
 
     .confirm-actions {
       display: flex;
@@ -733,7 +734,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         &:hover { opacity: 0.85; }
       }
 
-      .btn-cancel  { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8); }
+      .btn-cancel  { background: rgb(255 255 255 / 0.08); color: rgb(255 255 255 / 0.8); }
       .btn-confirm { background: #ef4444; color: #fff; }
     }
   }
@@ -741,20 +742,11 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
 // --- LABEL CARD ---
 .label-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: fadeIn 0.2s ease-out;
+  @include overlay(150);
 
   .label-card {
-    background: rgba(22, 22, 22, 0.97);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgb(22 22 22 / 0.97);
+    border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 18px;
     padding: 24px;
     width: 100%;
@@ -762,11 +754,11 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
     display: flex;
     flex-direction: column;
     gap: 16px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.55);
 
     .label-card-header {
       h3 { margin: 0 0 4px; color: v.$secondary-color; font-size: 17px; font-weight: 600; }
-      .label-card-username { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.4); }
+      .label-card-username { margin: 0; font-size: 13px; color: rgb(255 255 255 / 0.4); }
     }
 
     .current-label-row {
@@ -775,8 +767,8 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       justify-content: space-between;
       gap: 10px;
       padding: 10px 12px;
-      background: rgba(124, 58, 237, 0.1);
-      border: 1px solid rgba(124, 58, 237, 0.25);
+      background: rgb(124 58 237 / 0.1);
+      border: 1px solid rgb(124 58 237 / 0.25);
       border-radius: 10px;
       animation: fadeIn 0.15s ease-out;
 
@@ -792,7 +784,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       .remove-label-btn {
         background: none;
         border: none;
-        color: rgba(255, 255, 255, 0.35);
+        color: rgb(255 255 255 / 0.35);
         font-size: 12px;
         font-family: v.$font-family-chat;
         cursor: pointer;
@@ -801,7 +793,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         transition: background 0.15s, color 0.15s;
         white-space: nowrap;
 
-        &:hover { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        &:hover { background: rgb(239 68 68 / 0.15); color: #f87171; }
       }
     }
 
@@ -815,7 +807,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
       &::-webkit-scrollbar { display: none; }
 
       .no-labels-hint {
-        font-size: 13px; color: rgba(255, 255, 255, 0.3);
+        font-size: 13px; color: rgb(255 255 255 / 0.3);
         text-align: center; padding: 10px 0 6px; margin: 0;
       }
 
@@ -827,7 +819,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
         border-radius: 10px;
         background: transparent;
         border: none;
-        color: rgba(255, 255, 255, 0.65);
+        color: rgb(255 255 255 / 0.65);
         font-size: 14px;
         font-family: v.$font-family-chat;
         cursor: pointer;
@@ -837,35 +829,35 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
         .option-indicator {
           width: 20px; height: 20px; border-radius: 50%;
-          border: 1.5px solid rgba(255, 255, 255, 0.18);
+          border: 1.5px solid rgb(255 255 255 / 0.18);
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0;
           transition: background 0.15s, border-color 0.15s;
         }
 
         &.selected {
-          background: rgba(33, 150, 243, 0.12);
+          background: rgb(33 150 243 / 0.12);
           color: v.$secondary-color;
           .option-indicator { border-color: v.$accent-color; background: v.$accent-color; }
         }
 
         &.new-option {
-          color: rgba(255, 255, 255, 0.4);
+          color: rgb(255 255 255 / 0.4);
           margin-top: 6px;
-          border-top: 1px solid rgba(255, 255, 255, 0.07);
+          border-top: 1px solid rgb(255 255 255 / 0.07);
           padding-top: 14px;
-          .option-indicator { border-color: rgba(124, 58, 237, 0.4); color: #a78bfa; }
+          .option-indicator { border-color: rgb(124 58 237 / 0.4); color: #a78bfa; }
 
           &.selected {
-            background: rgba(124, 58, 237, 0.12);
+            background: rgb(124 58 237 / 0.12);
             color: #c4b5fd;
             .option-indicator { border-color: #7c3aed; background: #7c3aed; }
           }
 
-          &:hover:not(.selected) { background: rgba(124, 58, 237, 0.07); color: #a78bfa; }
+          &:hover:not(.selected) { background: rgb(124 58 237 / 0.07); color: #a78bfa; }
         }
 
-        &:hover:not(.selected) { background: rgba(255, 255, 255, 0.05); color: v.$secondary-color; }
+        &:hover:not(.selected) { background: rgb(255 255 255 / 0.05); color: v.$secondary-color; }
       }
     }
 
@@ -876,17 +868,17 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 
       .custom-input {
         flex: 1;
-        background: rgba(0, 0, 0, 0.3);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgb(0 0 0 / 0.3);
+        border: 1px solid rgb(255 255 255 / 0.1);
         border-radius: 12px;
         padding: 10px 14px;
         color: v.$secondary-color;
         outline: none;
-        font-size: 14px;
+        font-size: var(--field-font-size, 14px); // 16px on a touch screen (styles.scss)
         font-family: v.$font-family-chat;
         transition: border-color 0.2s;
         &:focus        { border-color: #7c3aed; }
-        &::placeholder { color: rgba(255, 255, 255, 0.25); }
+        &::placeholder { color: rgb(255 255 255 / 0.25); }
       }
 
       .confirm-label-btn {
@@ -931,6 +923,7 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 @keyframes fadeOut {
   to { opacity: 0; transform: translateY(6px); }
 }
+
 @keyframes dropdownOpen {
   from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -939,4 +932,103 @@ $list-top-blur: 40px; // height of the blur over the top of the list (also the l
 // A group's picture in the list and among the pinned (shared/group-avatar), ringed in the list's colour
 app-group-avatar.avatar {
   --ring: #{v.$primary-color};
+}
+
+// A phone held sideways: the header takes less of the little height there is, so more of the list shows
+@media (height <= 539px) {
+  .chat-list-container {
+    .top-menu {
+      height: 44px;
+      padding: 4px 12px;
+    }
+
+    .label-select {
+      margin-bottom: 6px;
+    }
+
+    .user-list-area > app-progressive-blur {
+      height: 20px;
+    }
+
+    .user-list {
+      padding-top: 20px;
+    }
+  }
+}
+
+// iOS zooms the page into any field under 16px when it is focused. The New message field has the
+// browser's own size (no var(--field-font-size) fallback matches it in every browser); the label card's
+// field sets its own. Short selector, for the stylesheet's size budget.
+.custom-input {
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+// The pinned chat's ×: hidden until the avatar is hovered (the :hover rule above brings it out). A finger
+// cannot hover, and a tap on the avatar opens the chat: on a touch screen the × stays, with a bigger
+// target. Short selectors, for the stylesheet's size budget.
+.unpin-btn {
+  @media (hover: hover) {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  @include m.touchTarget(32px, null);
+}
+
+// ─── The icons' small moves on hover (shared/_icon-motion.scss) ──────────────
+// All in one `moves`: one media query for them all
+
+@include im.moves {
+  .search-btn {
+    @include im.look;
+  }
+
+  // New message: the pencil writes. Settings: the gear turns.
+  .icon-btn {
+    @include im.write('.pencil');
+    @include im.gear('.teeth');
+  }
+
+  .unpin-btn,
+  .dropdown-delete-btn,
+  .new-message-close,
+  .to-chip button {
+    @include im.quarter;
+  }
+
+  .label-select-trigger {
+    @include im.step(0 2px, '.chevron');
+  }
+
+  // Inbox and Unread look down and up; a label's tag swings from its hole
+  .dropdown-item {
+    @include im.look('svg:not(.tag)');
+    @include im.swing('.tag', 25% 25%);
+  }
+
+  .label-tag-btn {
+    @include im.swing('.tag', 25% 25%);
+  }
+
+  .pin-btn {
+    @include im.swing(svg, 50% 100%);
+  }
+
+  .delete-swipe-btn {
+    @include im.lift('.lid');
+  }
+
+  .send-btn {
+    @include im.fly;
+  }
+
+  .new-option {
+    @include im.spin('.option-indicator svg');
+  }
+
+  .confirm-label-btn {
+    @include im.draw(path);
+  }
 }

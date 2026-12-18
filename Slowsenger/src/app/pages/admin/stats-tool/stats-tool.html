@@ -1,0 +1,91 @@
+<header class="tool-head">
+  <div>
+    <h2>Statistics</h2>
+    <p class="lead">Today and the 6 days before. Counts only: none of them tells who.</p>
+  </div>
+  <button type="button" class="view-switch" [attr.aria-pressed]="asTable()" (click)="switchView()">
+    {{ asTable() ? 'Show charts' : 'Show as table' }}
+  </button>
+</header>
+
+<!-- The big pixel fades out over the numbers coming in; the first time they pixel-reveal one after the
+     other, the table and the charts rise in when switching between them -->
+<div class="body">
+  @if (stats(); as stats) {
+    @if (asTable()) {
+      <table class="table" animate.enter="view-in">
+        <caption>The last 7 days</caption>
+        <thead>
+          <tr><th scope="col">Day</th><th scope="col">People active</th><th scope="col">Page visits</th>
+            <th scope="col">Messages sent</th><th scope="col">Commitments created</th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.day) {
+            <tr><th scope="row">{{ row.day }}</th><td>{{ row.active }}</td><td>{{ row.visits }}</td>
+              <td>{{ row.messages }}</td><td>{{ row.commitments }}</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="tiles" animate.enter="view-in">
+        <app-stat-tile label="People active" [counts]="stats.activeUsers" [color]="colors.activeUsers"
+          [appPixelReveal]="reveal()" />
+        <app-stat-tile label="Page visits" [counts]="stats.pageViews" [color]="colors.pageViews"
+          [appPixelReveal]="reveal()" [pixelRevealDelay]="40" />
+        <app-stat-tile label="Messages sent" [counts]="stats.messages" [color]="colors.messages"
+          [appPixelReveal]="reveal()" [pixelRevealDelay]="80" />
+        <app-stat-tile label="Commitments created" [counts]="stats.commitments" [color]="colors.commitments"
+          [appPixelReveal]="reveal()" [pixelRevealDelay]="120" />
+      </div>
+    }
+
+    <div class="cards">
+      <section class="card" appPixelReveal [pixelRevealDelay]="160">
+        <h3>Page visits today, by page</h3>
+        @if (stats.pagesToday.length) {
+          <ul class="bars">
+            @for (page of stats.pagesToday; track page.page; let i = $index) {
+              <li class="bar-row" [title]="pageName(page.page) + ': ' + page.count + ' today'">
+                <span class="bar-name">{{ pageName(page.page) }}</span>
+                <span class="bar-track">
+                  <span class="bar" animate.enter="is-growing" [style.--share]="page.count / mostVisits()"
+                    [style.--i]="i"></span>
+                  <app-rolling-value class="bar-value" [value]="page.count" />
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">No visits yet today.</p>
+        }
+      </section>
+
+      <section class="card" appPixelReveal [pixelRevealDelay]="200">
+        <h3>AI suggestions turned on</h3>
+        <p class="figure"><app-rolling-value [value]="stats.aiConsent.on" />&ngsp;<span>of {{ stats.aiConsent.users }} people</span></p>
+        <div class="meter" role="meter" aria-label="AI suggestions turned on" aria-valuemin="0"
+          [attr.aria-valuemax]="stats.aiConsent.users" [attr.aria-valuenow]="stats.aiConsent.on"
+          [attr.aria-valuetext]="stats.aiConsent.on + ' of ' + stats.aiConsent.users + ' people'">
+          <span class="meter-fill" animate.enter="is-growing" [style.width.%]="consentShare()"></span>
+        </div>
+        <p class="note"><app-rolling-value [value]="consentShare()" [text]="consentShare() + '%'" />.
+          Administrators are not counted.</p>
+      </section>
+
+      <section class="card" appPixelReveal [pixelRevealDelay]="240">
+        <h3>The recognizer</h3>
+        <dl class="figures">
+          <div><dt>Suggested</dt><dd><app-rolling-value [value]="stats.recognizer.suggested" /></dd></div>
+          <div><dt>Accepted</dt><dd><app-rolling-value [value]="stats.recognizer.accepted" /></dd></div>
+          <div><dt>Rejected</dt><dd><app-rolling-value [value]="stats.recognizer.rejected" /></dd></div>
+          <div><dt>Waiting</dt><dd><app-rolling-value [value]="stats.recognizer.waiting" /></dd></div>
+        </dl>
+        <p class="note">Commitments it found in the chats, and what the people did with them.</p>
+      </section>
+    </div>
+  } @else if (failed()) {
+    <p class="empty">The statistics could not be loaded.</p>
+  } @else {
+    <div class="loading" animate.leave="is-leaving" aria-label="Loading the statistics"></div>
+  }
+</div>

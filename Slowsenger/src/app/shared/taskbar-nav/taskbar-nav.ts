@@ -5,8 +5,8 @@ import { filter, map } from 'rxjs';
 
 /**
  * Lets the taskbar's buttons switch pages without changing the Taskbar component:
- * clicks on its .chat-window and .calendar-window elements bubble up to <app-taskbar>.
- * It also marks the current page on <app-taskbar> as data-page="chat" or "calendar",
+ * clicks on its .chat-window, .calendar-window and .admin-window elements bubble up to <app-taskbar>.
+ * It also marks the current page on <app-taskbar> as data-page="chat", "calendar" or "admin",
  * which the taskbar's styles use to highlight that button.
  */
 @Directive({
@@ -27,6 +27,7 @@ export class TaskbarNav {
   readonly page = computed(() => {
     if (this.url().startsWith('/calendar')) return 'calendar';
     if (this.url().startsWith('/dashboard')) return 'chat';
+    if (this.url().startsWith('/admin')) return 'admin';
     return null;
   });
 
@@ -38,6 +39,8 @@ export class TaskbarNav {
       this.router.navigate(['/calendar']);
     } else if (target.closest('.chat-window')) {
       this.router.navigate(['/dashboard']);
+    } else if (target.closest('.admin-window')) {
+      this.router.navigate(['/admin']);
     }
   }
 }

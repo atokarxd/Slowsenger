@@ -1,0 +1,42 @@
+<span class="label">{{ label() }}</span>
+<!-- Rolls to a new number the way it moved; the change since yesterday by its own number -->
+<app-rolling-value class="value" [value]="counts().today" />
+@if (change(); as change) {
+  <app-rolling-value class="change" [value]="delta() ?? 0" [text]="change" />
+}
+
+<!-- The plot: the line is SVG stretched to the tile (a stroke that does not stretch with it); the dots, the
+     crosshair and the tooltip are placed over it in %, so they stay round and sharp -->
+<div class="plot" animate.enter="is-drawing" tabindex="0" role="img" [attr.aria-label]="description()"
+  (pointermove)="pointAt($event)" (pointerleave)="pointed.set(null)" (focus)="pointed.set(points().length - 1)"
+  (blur)="pointed.set(null)" (keydown)="step($event)">
+  <!-- The glow: the area under the line, from the line's colour down to nothing -->
+  <svg class="glow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient [attr.id]="glowId" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" class="glow-top" />
+        <stop offset="1" class="glow-bottom" />
+      </linearGradient>
+    </defs>
+    <path [attr.d]="area()" [style.d]="areaStyle()" [attr.fill]="'url(#' + glowId + ')'" />
+  </svg>
+  <svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path [attr.d]="line()" [style.d]="lineStyle()" />
+  </svg>
+  @if (point(); as point) {
+    <span class="crosshair" [style.left.%]="point.x" aria-hidden="true"></span>
+  }
+  @if (today(); as today) {
+    <span class="dot is-today" [style.left.%]="today.x" [style.top.%]="today.y" aria-hidden="true"></span>
+  }
+  @if (point(); as point) {
+    @if (pointed() !== points().length - 1) {
+      <span class="dot" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span>
+    }
+    <span class="tooltip" animate.enter="is-entering" [class.is-left]="point.x > 60" [class.is-right]="point.x < 40" [style.left.%]="point.x"
+      aria-hidden="true">
+      <strong>{{ point.count.toLocaleString('en-GB') }}</strong>
+      <span>{{ pointedDay() }}</span>
+    </span>
+  }
+</div>

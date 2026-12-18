@@ -1,0 +1,70 @@
+@use '../../../styles/variables' as v;
+@use '../admin-tool' as a;
+@use '../../../shared/motion' as m;
+
+@include m.keyframes;
+
+:host {
+    @include a.tool;
+}
+
+// Where the entries come: the big pixel fades out at its top while they come in under it
+.body {
+    position: relative;
+}
+
+.loading {
+    @include m.placeholder-leaves;
+}
+
+.entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+}
+
+// A row: when, then what was done and why
+.entry {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 2px;
+    padding: 12px 4px;
+    border-bottom: a.$frame;
+
+    @media (width < v.$bp-tablet) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.when {
+    grid-row: span 2;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 0.55);
+    white-space: nowrap;
+
+    @media (width < v.$bp-tablet) {
+        grid-row: auto;
+    }
+}
+
+.what {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+
+    strong {
+        font-weight: 600;
+    }
+}
+
+.why {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: a.$muted;
+    overflow-wrap: anywhere;
+}

@@ -1,0 +1,140 @@
+// Motion shared by the administration and the report form on the profile card: the app's own curves,
+// the keyframes, and two contents taking turns in one place. Angular renames keyframes per component,
+// so a stylesheet that animates includes `keyframes` once at its top level.
+
+// The calendar's load intro: quick start, long soft landing (t.$intro-ease)
+$ease: cubic-bezier(0.16, 1, 0.3, 1);
+// The skeletons' fade out (chat, list, calendar)
+$fade-ease: cubic-bezier(0, 0, 0.2, 1);
+
+@mixin keyframes {
+    @keyframes motionRise {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+    }
+
+    @keyframes motionSlide {
+        from {
+            opacity: 0;
+            transform: translateX(24px);
+        }
+    }
+
+    @keyframes motionFadeIn {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes motionFadeOut {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes motionPop {
+        from {
+            opacity: 0;
+            transform: scale(0.5);
+        }
+    }
+
+    @keyframes motionShrink {
+        to {
+            opacity: 0;
+            transform: scale(0.5);
+        }
+    }
+
+    @keyframes motionGrow {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    @keyframes motionExpand {
+        from {
+            grid-template-rows: 0fr;
+            opacity: 0;
+        }
+    }
+
+    @keyframes motionCollapse {
+        to {
+            grid-template-rows: 0fr;
+            opacity: 0;
+        }
+    }
+
+    // A new, urgent thing: a soft ring goes out from its dot now and then
+    @keyframes motionPulse {
+        0% {
+            box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+        }
+
+        70%,
+        100% {
+            box-shadow: 0 0 0 6px transparent;
+        }
+    }
+}
+
+// Only where motion is welcome
+@mixin moving {
+    @media (prefers-reduced-motion: no-preference) {
+        @content;
+    }
+}
+
+// Two contents taking turns in one place: each is one wrapper element, with animate.enter="swap-in" and
+// animate.leave="swap-out". The leaving one folds away while the new one unfolds over it, so the height
+// goes smoothly from the one to the other. Only a real swap moves: the first content, made together
+// with its card, just shows (no leaving one beside it).
+@mixin swap {
+    display: grid;
+
+    > * {
+        grid-area: 1 / 1;
+        display: grid;
+        grid-template-rows: 1fr;
+        min-width: 0;
+
+        > * {
+            min-height: 0;
+        }
+    }
+
+    // Cut only while folding: a focus ring at the edge would be cut too
+    > .swap-out > *,
+    &:has(> .swap-out) > .swap-in > * {
+        overflow: hidden;
+    }
+
+    @include moving {
+        &:has(> .swap-out) > .swap-in:not(.swap-out) {
+            animation: motionExpand 0.3s $ease both;
+        }
+
+        > .swap-out {
+            animation: motionCollapse 0.32s $ease both;
+            pointer-events: none;
+        }
+    }
+}
+
+// The big-pixel placeholder fades out over what takes its place, as in the chat and the calendar. Its
+// container is the positioning box; the placeholder sits at its top.
+@mixin placeholder-leaves {
+    &.is-leaving {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        pointer-events: none;
+
+        @include moving {
+            animation: motionFadeOut 0.22s $fade-ease forwards;
+        }
+    }
+}

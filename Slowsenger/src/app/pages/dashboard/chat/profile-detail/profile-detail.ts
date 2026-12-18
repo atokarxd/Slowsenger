@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject,
   input, output, signal, untracked, viewChild,
 } from '@angular/core';
+import { AdminDataService } from '../../../../core/admin/admin-data.service';
+import { REPORT_CONTEXT } from '../../../../core/admin/admin.types';
 import { NicknameService } from '../../../../core/nicknames/nickname.service';
 import { NICKNAME_MAX_LENGTH } from '../../../../core/supabase/conversation-key';
 import { AppUserSummary } from '../../../../core/supabase/supabase.types';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { GroupAvatar } from '../../../../shared/group-avatar/group-avatar';
+import { ReasonForm } from '../../../../shared/reason-form/reason-form';
 
 /** Where the chat header's user-info sits in the chat, in px: the card's drop comes out of it. */
 export interface DetailOrigin {
@@ -21,11 +24,12 @@ export interface DetailOrigin {
  * group everyone in it with theirs. It drops out of the user-info like the "+" menu's pill (a goo filter
  * over an SVG mask, see attach-menu), over the chat blurred behind it. A nickname is saved when the card
  * is left (a click outside, Escape, Enter in the field): there is no save button. The "+" starts a group
- * with the people shown.
+ * with the people shown. "Report…" reports the person, or someone of the group, to the administrators,
+ * saying briefly why (docs/ADMINISTRATION.md, section 3).
  */
 @Component({
   selector: 'app-profile-detail',
-  imports: [GroupAvatar],
+  imports: [GroupAvatar, ReasonForm],
   templateUrl: './profile-detail.html',
   styleUrl: './profile-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +38,7 @@ export interface DetailOrigin {
 })
 export class ProfileDetail {
   private readonly nicknames = inject(NicknameService);
+  private readonly admin = inject(AdminDataService);
   private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
@@ -51,6 +56,12 @@ export class ProfileDetail {
   readonly leave = output<void>();
   /** "Leave group" was pressed once: the card asks before leaving. */
   readonly confirmingLeave = signal(false);
+  /** "Report…" was pressed: the card asks who (in a group) and why. */
+  readonly reporting = signal(false);
+  /** Who is being reported; in a group nobody until chosen. */
+  readonly reportedId = signal<string | null>(null);
+  readonly sendingReport = signal(false);
+  readonly reportContext = REPORT_CONTEXT;
 
   readonly maxLength = NICKNAME_MAX_LENGTH;
   readonly isGroup = computed(() => !!this.conversation()?.members);
@@ -86,6 +97,7 @@ export class ProfileDetail {
         if (host.classList.contains('is-open')) return;
         host.classList.add('is-open');
         this.confirmingLeave.set(false);
+        this.reporting.set(false);
 
         const conversation = this.conversation();
         this.drafts.set(Object.fromEntries(
@@ -138,6 +150,33 @@ export class ProfileDetail {
   leaveGroup(): void {
     this.close(false);
     this.leave.emit();
+  }
+
+  /** "Report…": with one person, it is them; in a group, the reporter chooses. */
+  startReport(): void {
+    const people = this.people();
+    this.reportedId.set(people.length === 1 && !this.isGroup() ? people[0].id : null);
+    this.confirmingLeave.set(false);
+    this.reporting.set(true);
+  }
+
+  /** The reason is written: the report goes to the administrators with the conversation's last messages. */
+  sendReport(reason: string): void {
+    const conversation = this.conversation();
+    const reported = this.reportedId();
+    if (!conversation || !reported || this.sendingReport()) return;
+    this.sendingReport.set(true);
+    this.admin.reportIn(conversation, reported, reason).subscribe({
+      next: () => {
+        this.sendingReport.set(false);
+        this.reporting.set(false);
+        this.toast.show('Reported. An administrator will look at it.', 'success');
+      },
+      error: (error: Error) => {
+        this.sendingReport.set(false);
+        this.toast.show(error.message || 'The report could not be sent.', 'error');
+      },
+    });
   }
 
   /** The "+": a new message to the people on the card, to add someone else to and so start a group. */

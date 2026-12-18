@@ -1,6 +1,13 @@
 @use '../../../styles/variables' as v;
 @use '../../../styles/mixins' as m;
+@use '../../calendar/round-button' as rb;
+@use '../../../shared/icon-motion' as im;
 
+// A part of the card rising into place, $delay after the card itself (each a little after the one above).
+// Until then it is hidden by the first frame (fill mode both).
+@mixin content-in($delay: 0ms) {
+    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) $delay both;
+}
 
 .profile-card {
     position: relative;
@@ -9,17 +16,19 @@
     margin: 24px auto;
     padding: 24px;
     border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(140deg, rgba(26, 26, 26, 0.95), rgba(17, 17, 17, 0.9));
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: linear-gradient(140deg, rgb(26 26 26 / 0.95), rgb(17 17 17 / 0.9));
     color: v.$secondary-color;
     animation: cardSettleIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin-bottom: 20px;
-    opacity: 0;
-    transform: translateY(14px);
-    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
+    @include content-in(120ms);
 
     h2 {
         margin: 0;
@@ -29,6 +38,18 @@
     p {
         margin: 6px 0 0;
         opacity: 0.78;
+    }
+}
+
+// The × of the Today panel, on phones only (upright, or lying with a short screen): elsewhere a click
+// outside the card or Escape closes it, and the card stays without buttons
+.profile-close-button {
+    display: none;
+    @include rb.round-button;
+
+    @media (width <= 767px), (height <= 539px) {
+        display: grid;
+        place-items: center;
     }
 }
 
@@ -44,9 +65,7 @@
     justify-content: center;
     flex-direction: column;
     gap: 14px;
-    opacity: 0;
-    transform: translateY(14px);
-    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+    @include content-in(180ms);
 
     .image-trigger {
         display: flex;
@@ -82,7 +101,7 @@
 
         .image-hint {
             font-size: 0.82rem;
-            color: rgba(255, 255, 255, 0.72);
+            color: rgb(255 255 255 / 0.72);
             letter-spacing: 0.2px;
         }
 
@@ -116,9 +135,7 @@
 .field {
     display: grid;
     gap: 6px;
-    opacity: 0;
-    transform: translateY(12px);
-    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    @include content-in;
 
     span {
         font-size: 0.9rem;
@@ -130,15 +147,20 @@
         height: 40px;
         padding: 0 12px;
         border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgb(255 255 255 / 0.16);
+        background-color: rgb(255 255 255 / 0.05);
         color: v.$secondary-color;
         outline: none;
         color-scheme: dark;
 
+        // iOS zooms the page into any field under 16px when it is focused
+        @media (pointer: coarse) {
+            font-size: 16px;
+        }
+
         &:focus {
-            border-color: rgba(255, 255, 255, 0.45);
-            background-color: rgba(255, 255, 255, 0.08);
+            border-color: rgb(255 255 255 / 0.45);
+            background-color: rgb(255 255 255 / 0.08);
         }
     }
 
@@ -153,39 +175,24 @@
     grid-column: 1 / -1;
 }
 
-.field-grid .field:nth-child(1) {
-    animation-delay: 220ms;
-}
-
-.field-grid .field:nth-child(2) {
-    animation-delay: 260ms;
-}
-
-.field-grid .field:nth-child(3) {
-    animation-delay: 300ms;
-}
-
-.field-grid .field:nth-child(4) {
-    animation-delay: 340ms;
-}
-
-.field-grid .field:nth-child(5) {
-    animation-delay: 380ms;
+// The fields come in one after the other, 40ms apart
+@for $i from 1 through 5 {
+    .field-grid .field:nth-child(#{$i}) {
+        animation-delay: 180ms + $i * 40ms;
+    }
 }
 
 // AI suggestions: a line of text and a switch, in the blue of the chat's AI summary button
 .ai-setting {
-    --ai-blue: rgb(33, 150, 243);
+    --ai-blue: rgb(33 150 243);
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 12px 14px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(255, 255, 255, 0.04);
-    opacity: 0;
-    transform: translateY(12px);
-    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 410ms forwards;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background-color: rgb(255 255 255 / 0.04);
+    @include content-in(410ms);
 
     .ai-text {
         flex: 1;
@@ -212,7 +219,7 @@
         margin: 4px 0 0;
         font-size: 0.78rem;
         line-height: 1.35;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgb(255 255 255 / 0.6);
     }
 }
 
@@ -223,10 +230,11 @@
     height: 26px;
     padding: 0;
     border-radius: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background-color: rgb(255 255 255 / 0.1);
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease;
+    @include m.touchTarget($position: null);
 
     .knob {
         position: absolute;
@@ -236,7 +244,7 @@
         height: 20px;
         border-radius: 50%;
         background-color: #fff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
         transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
     }
 
@@ -265,25 +273,23 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    opacity: 0;
-    transform: translateY(12px);
-    animation: contentIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 430ms forwards;
+    @include content-in(430ms);
 }
 
 .logout-btn {
-    @include m.submitBTN(rgba(239, 68, 68, 0.15), #f87171);
+    @include m.submitBTN(rgb(239 68 68 / 0.15), #f87171);
     display: flex;
     align-items: center;
     gap: 7px;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    border: 1px solid rgb(239 68 68 / 0.3);
 
     &:hover {
-        background: rgba(239, 68, 68, 0.28);
-        border-color: rgba(239, 68, 68, 0.55);
+        background: rgb(239 68 68 / 0.28);
+        border-color: rgb(239 68 68 / 0.55);
     }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
     // Full width of the modal shell (which is 100% wide here, see dashboard.scss)
     .profile-card {
         width: auto;
@@ -319,4 +325,13 @@
         opacity: 1;
         transform: translateY(0) scale(1);
     }
+}
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.profile-close-button {
+    @include im.quarter;
+}
+
+.logout-btn {
+    @include im.step(3px 0, '.arrow');
 }

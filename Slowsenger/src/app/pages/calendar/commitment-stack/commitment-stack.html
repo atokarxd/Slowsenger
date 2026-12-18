@@ -17,10 +17,8 @@
     </div>
   </div>
 
-  @if (group.loading) {
-    <div class="slot" [attr.data-group]="g"><div class="item skeleton-card" [attr.data-group]="g"></div></div>
-    <div class="slot" [attr.data-group]="g"><div class="item skeleton-card" [attr.data-group]="g"></div></div>
-  } @else if (!group.commitments.length && group.emptyText) {
+  <!-- While loading, only the heading: the calendar covers the whole panel with one big pixel meanwhile -->
+  @if (!group.loading && !group.commitments.length && group.emptyText) {
     <div class="slot" [attr.data-group]="g"><p class="item empty" [attr.data-group]="g" [appPixelReveal]="reveal" [pixelRevealDelay]="revealDelay()">{{ group.emptyText }}</p></div>
   }
 

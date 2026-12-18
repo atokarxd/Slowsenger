@@ -1,5 +1,9 @@
+@use 'sass:list';
+@use 'sass:math';
+@use 'sass:string';
 @use '../../../../styles/variables' as v;
 @use '../../../../styles/mixins' as m;
+@use '../../../../shared/icon-motion' as im;
 
 // The curves of the portfolio nav this follows: pop and rise overshoot, sink pulls back, spin winds up
 $ease-pop: cubic-bezier(0.38, -0.08, 0.14, 1.28);
@@ -16,12 +20,75 @@ $drop: 20px; // the closed pill: a drop hidden in the middle of the circle
 // the circle) the dark page under the chat
 $room: 24px;
 $edge: 4px;
+// How much higher the pill rises while "Send later" is on (.is-raised): the row the schedule chip adds to
+// the message pill (27px chip + 2px margin, schedule-chip.scss), so the gap between the two stays $gap
+$raise: 29px;
 
 // The glass layer's box, which is also the masks' coordinate space (keep the masks' width and height in
-// attach-menu.html, and the shapes' closed-state attributes, in step with these)
+// attach-menu.html, and the shapes' closed-state attributes, in step with these). Tall enough for the
+// raised pill and its overshoot.
 $glass-width: $edge + $pill-width + $room; // 236
-$glass-height: $room + 2 * $size + $gap + $edge; // 156
-$circle-y: $room + $size + $gap; // 97
+$glass-height: $room + $raise + 2 * $size + $gap + $edge; // 185
+$circle-y: $room + $raise + $size + $gap; // 126
+
+// The closed pill: a drop in the middle of the circle
+$drop-x: $edge + ($size - $drop) * 0.5;
+$drop-y: $circle-y + ($size - $drop) * 0.5;
+
+// --- Closing: the pill draws together into a circle where it is, then that circle flies into the "+" ---
+
+$close-time: 0.8s;
+$close-delay: 0.06s; // the icons are nearly gone by then
+$round-until: 0.4; // drawn together into a circle (of the time)
+$land-at: 0.92; // the circle lies on the "+"; after that it shrinks to the drop, hidden inside
+
+@function -ease($kind, $s) {
+    @if $kind == in { @return $s * $s; }
+    @if $kind == out { @return 1 - (1 - $s) * (1 - $s); }
+    @return $s * $s * (3 - 2 * $s); // in-out
+}
+
+// A transition easing that walks one property from $from through the values in $stops to $to.
+// Each stop is (time as a fraction of the transition, value, how it gets there: in, out or in-out);
+// linear() joins the points, $samples of them per stretch, so the stretches keep their curves.
+@function stops-easing($from, $to, $stops, $samples: 8) {
+    $points: '0';
+    $t0: 0;
+    $v0: $from;
+    @each $stop in $stops {
+        $t1: list.nth($stop, 1);
+        $v1: list.nth($stop, 2);
+        @for $k from 1 through $samples {
+            $s: math.div($k, $samples);
+            $value: $v0 + ($v1 - $v0) * -ease(list.nth($stop, 3), $s);
+            $progress: math.div(math.round(math.div($value - $from, $to - $from) * 10000), 10000);
+            $at: math.div(math.round(($t0 + ($t1 - $t0) * $s) * 10000), 100);
+            $points: $points + ', #{$progress} #{$at}%';
+        }
+        $t0: $t1;
+        $v0: $v1;
+    }
+    @return string.unquote('linear(#{$points})');
+}
+
+// The closing transition from the risen pill at $pill-y. Drawn together around its own middle (x and
+// width together keep the circle centred), then off along a curve: sideways first, then down (x out,
+// y in), and the goo pulls it into the circle as they meet.
+@mixin close-transition($pill-y) {
+    $mid-x: $edge + ($pill-width - $size) * 0.5;
+    $easing: (
+        x: stops-easing($edge, $drop-x, (($round-until, $mid-x, in-out), ($land-at, $edge, out), (1, $drop-x, in-out))),
+        y: stops-easing($pill-y, $drop-y, (($round-until, $pill-y, in-out), ($land-at, $circle-y, in), (1, $drop-y, in-out))),
+        width: stops-easing($pill-width, $drop, (($round-until, $size, in-out), ($land-at, $size, in-out), (1, $drop, in-out))),
+        height: stops-easing($size, $drop, (($land-at, $size, in-out), (1, $drop, in-out))),
+        rx: stops-easing($size * 0.5, $drop * 0.5, (($land-at, $size * 0.5, in-out), (1, $drop * 0.5, in-out))),
+    );
+    $list: ();
+    @each $property, $curve in $easing {
+        $list: list.append($list, $property $close-time $close-delay $curve, comma);
+    }
+    transition: $list;
+}
 
 :host {
   position: relative;
@@ -52,15 +119,13 @@ $circle-y: $room + $size + $gap; // 97
 
 // The same glass and rim as the message pill (.chat-input-area in chat.scss)
 .glass {
-  background-color: rgba(32, 32, 32, 0.7);
-  @include m.glassEffect();
-  -webkit-mask: url(#attach-goo-mask);
+  background-color: rgb(32 32 32 / 0.7);
+  @include m.glassEffect;
   mask: url(#attach-goo-mask);
 }
 
 .rim {
-  background-color: rgba(255, 255, 255, 0.1);
-  -webkit-mask: url(#attach-rim-mask);
+  background-color: rgb(255 255 255 / 0.1);
   mask: url(#attach-rim-mask);
 }
 
@@ -77,23 +142,22 @@ $circle-y: $room + $size + $gap; // 97
 }
 
 .shape--pill {
-  x: $edge + ($size - $drop) * 0.5;
-  y: $circle-y + ($size - $drop) * 0.5;
+  x: $drop-x;
+  y: $drop-y;
   width: $drop;
   height: $drop;
   rx: $drop * 0.5;
-  // Closing: drawn back into the circle, after the icons have gone
-  transition:
-    x 0.45s 0.06s $ease-sink,
-    y 0.45s 0.06s $ease-sink,
-    width 0.45s 0.06s $ease-sink,
-    height 0.68s $ease-pop,
-    rx 0.45s 0.06s $ease-sink;
+  // Closing: into a circle, then into the "+" (see close-transition)
+  @include close-transition($room + $raise);
+
+  :host(.is-raised:not(.is-open)) & {
+    @include close-transition($room);
+  }
 
   // Opening: rises out of the circle, stretching and overshooting a little before it settles
   :host(.is-open) & {
     x: $edge;
-    y: $room;
+    y: $room + $raise;
     width: $pill-width;
     height: $size;
     rx: $size * 0.5;
@@ -103,6 +167,10 @@ $circle-y: $room + $size + $gap; // 97
       width 0.68s $ease-pop,
       height 0.68s $ease-pop,
       rx 0.68s $ease-pop;
+  }
+
+  :host(.is-open.is-raised) & {
+    y: $room;
   }
 }
 
@@ -128,7 +196,7 @@ $circle-y: $room + $size + $gap; // 97
   }
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgb(255 255 255 / 0.08);
     color: white;
   }
 
@@ -161,6 +229,10 @@ $circle-y: $room + $size + $gap; // 97
 
   :host(.is-open) & {
     pointer-events: auto;
+  }
+
+  :host(.is-raised) & {
+    bottom: $size + $gap + $raise;
   }
 }
 
@@ -205,7 +277,7 @@ $circle-y: $room + $size + $gap; // 97
   }
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: rgb(255 255 255 / 0.1);
     color: white;
   }
 
@@ -216,7 +288,7 @@ $circle-y: $room + $size + $gap; // 97
 
   // Not available here: drawn in faintly, no hover (opacity belongs to the entrance, so colour does it)
   &:disabled {
-    color: rgba(255, 255, 255, 0.28);
+    color: rgb(255 255 255 / 0.28);
     cursor: not-allowed;
 
     &:hover {
@@ -245,6 +317,27 @@ $circle-y: $room + $size + $gap; // 97
       }
     }
   }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.toggle {
+  @include im.spin;
+}
+
+.action {
+  @include im.spin('.plus');
+  @include im.clock('.minute-hand', '.hour-hand');
+}
+
+.is-file {
+  @include im.swing;
+}
+
+// "G", "I", "F" swell one after the other. The letters sit close to each other and to the frame, so each grows
+// away from its neighbour: the "G" from its right side, the "F" from its left, the "I" about its middle.
+.is-gif {
+  @include im.wave(('.letter-g', right center), ('.letter-i', center), ('.letter-f', left center));
 }
 
 @media (prefers-reduced-motion: reduce) {

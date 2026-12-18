@@ -1,0 +1,400 @@
+@use 'sass:list';
+
+// The icons' small moves while the pointer is on their button, each about what the button does: the "+"
+// spins round, the magnifier looks down and up, the pencil scribbles, the gear turns, the clock's hands go
+// round, an "×" turns a quarter, an arrow steps its way and back, the paper plane flies off and comes back,
+// the letters of "GIF" swell one after the other like a wave, a chart's bars go up and down,
+// two servers knock together, a speech bubble swells from its tail, a calendar's page turns over.
+// Only where motion is welcome. Each move ends as it began, or turned to where the icon looks the same
+// (an "×" by a quarter, the gear by half), so the icon rests while the pointer stays. That is also why a
+// finger gets them: a tap leaves the button hovered until the next tap elsewhere, and the move plays once. The keyframes are global, included once in styles.scss: a component's
+// stylesheet only uses the mixins (Angular renames only the keyframes a stylesheet defines itself).
+//
+// $part is what moves, inside the button the mixin is included in: its <svg>, or a part of the drawing
+// (a class on a <path>, or a <g> around several). A part turns and moves about its own box (see on-hover).
+
+$ease: cubic-bezier(0.16, 1, 0.3, 1); // quick start, long soft landing (motion.$ease)
+$sway: cubic-bezier(0.45, 0, 0.55, 1); // there and back
+
+@mixin keyframes {
+    @keyframes iconSpin {
+        to {
+            rotate: 360deg;
+        }
+    }
+
+    @keyframes iconQuarter {
+        to {
+            rotate: 90deg;
+        }
+    }
+
+    @keyframes iconHalf {
+        to {
+            rotate: 180deg;
+        }
+    }
+
+    @keyframes iconLook {
+        30% {
+            translate: 0 2px;
+        }
+
+        65% {
+            translate: 0 -2px;
+        }
+    }
+
+    @keyframes iconStep {
+        40% {
+            translate: var(--icon-step);
+        }
+    }
+
+    // The pencil's tip goes left and right along a line, a little up and down, as in writing
+    @keyframes iconWrite {
+        20% {
+            translate: -2px 1px;
+            rotate: -5deg;
+        }
+
+        40% {
+            translate: 1px 0;
+            rotate: 3deg;
+        }
+
+        60% {
+            translate: -1px 1.5px;
+            rotate: -4deg;
+        }
+
+        80% {
+            translate: 2px 0.5px;
+            rotate: 2deg;
+        }
+    }
+
+    // Off up and to the right, faster and faster, then back in from the bottom left, slowing down
+    @keyframes iconFly {
+        from {
+            animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+        }
+
+        40% {
+            translate: 8px -8px;
+            opacity: 0;
+        }
+
+        41% {
+            translate: -8px 8px;
+            opacity: 0;
+            animation-timing-function: $ease;
+        }
+    }
+
+    @keyframes iconBlink {
+        40%,
+        60% {
+            scale: 1 0.15;
+        }
+    }
+
+    @keyframes iconSwing {
+        20% {
+            rotate: -12deg;
+        }
+
+        45% {
+            rotate: 8deg;
+        }
+
+        70% {
+            rotate: -3deg;
+        }
+    }
+
+    @keyframes iconLift {
+        35%,
+        65% {
+            translate: 0 -2px;
+            rotate: -14deg;
+        }
+    }
+
+    // Needs pathLength="100" on the path
+    @keyframes iconDraw {
+        from {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+        }
+
+        to {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 0;
+        }
+    }
+
+    @keyframes iconGlint {
+        50% {
+            opacity: 0.15;
+        }
+    }
+
+    // A bar shown up to its height with stroke-dasharray goes through the heights --level-1, -2, -3
+    @keyframes iconLevels {
+        25% {
+            stroke-dasharray: var(--level-1) 99;
+        }
+
+        50% {
+            stroke-dasharray: var(--level-2) 99;
+        }
+
+        75% {
+            stroke-dasharray: var(--level-3) 99;
+        }
+    }
+
+    // Apart, then together faster and faster until they touch, then back to rest, slowing down
+    // (--icon-apart and --icon-together are where each part goes)
+    @keyframes iconKnock {
+        35% {
+            translate: var(--icon-apart);
+            animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+        }
+
+        55% {
+            translate: var(--icon-together);
+            animation-timing-function: $ease;
+        }
+    }
+
+    @keyframes iconSwell {
+        50% {
+            scale: 1.25;
+        }
+    }
+
+    // A speech bubble swells from its tail and leans back a little, as when something is said
+    @keyframes iconSay {
+        50% {
+            scale: 1.12;
+            rotate: -4deg;
+        }
+    }
+
+    // A calendar's page folds up to its top edge and the next one comes down (scaled about the top)
+    @keyframes iconTurnPage {
+        50% {
+            scale: 1 0;
+        }
+    }
+}
+
+// Only where motion is welcome (a mouse, or a tap: see the top)
+@mixin -hovering {
+    @media (prefers-reduced-motion: no-preference) {
+        @content;
+    }
+}
+
+// A stylesheet with many moving icons can write them all inside one `moves`: one media query for them
+// all, instead of one each (a smaller stylesheet)
+$-together: false;
+
+@mixin moves {
+    $-together: true !global;
+
+    @include -hovering {
+        @content;
+    }
+
+    $-together: false !global;
+}
+
+// The media query, unless inside `moves`, which has it already
+@mixin -when-hovering {
+    @if $-together {
+        @content;
+    } @else {
+        @include -hovering {
+            @content;
+        }
+    }
+}
+
+// $part plays $animation while the pointer is on this button (a disabled one stays still). With an
+// $origin, it turns and moves about its own box from there (inside an <svg>, not about the whole drawing);
+// only while it moves, so in the same rule. The <svg> itself already turns about its middle.
+@mixin on-hover($part, $animation, $origin: null) {
+    @include -when-hovering {
+        &:hover:not(:disabled) #{$part} {
+            @if $origin and not ($part == svg and $origin == center) {
+                transform-box: fill-box;
+                transform-origin: $origin;
+            }
+
+            animation: $animation;
+        }
+    }
+}
+
+// A "+": a full turn
+@mixin spin($part: svg) {
+    @include on-hover($part, iconSpin 0.6s $ease, center);
+}
+
+// An "×": a quarter turn, after which it looks the same
+@mixin quarter($part: svg) {
+    @include on-hover($part, iconQuarter 0.45s $ease, center);
+}
+
+// The magnifier, a file: looks down and up
+@mixin look($part: svg) {
+    @include on-hover($part, iconLook 0.8s $sway);
+}
+
+// An arrow or a chevron: a step $toward (x y) and back
+@mixin step($toward, $part: svg) {
+    #{$part} {
+        --icon-step: #{$toward};
+    }
+
+    @include on-hover($part, iconStep 0.5s $sway);
+}
+
+// The pencil of a "write" icon, which writes with its tip at the bottom left
+@mixin write($pencil) {
+    @include on-hover($pencil, iconWrite 0.9s ease-in-out, left bottom);
+}
+
+// A gear's outline turns by half, its middle stays
+@mixin gear($teeth) {
+    @include on-hover($teeth, iconHalf 0.9s cubic-bezier(0.45, 0, 0.2, 1), center);
+}
+
+// A clock's hands: the minute hand goes round once while the hour hand moves on an hour, and they go back
+// when the pointer leaves (a mouse; for a finger see below). Both turn about the middle of the 24×24
+// drawing, the clock's middle.
+@mixin clock($minute, $hour) {
+    #{$minute},
+    #{$hour} {
+        transform-box: view-box;
+        transform-origin: 50% 50%;
+    }
+
+    @include -when-hovering {
+        @media (hover: hover) {
+            #{$minute},
+            #{$hour} {
+                transition: rotate 1.1s $sway;
+            }
+
+            &:hover:not(:disabled) {
+                #{$minute} {
+                    rotate: 360deg;
+                }
+
+                #{$hour} {
+                    rotate: 30deg;
+                }
+            }
+        }
+
+        // A finger: the button stays hovered after the tap, and the hour hand would stay an hour on, so
+        // only the minute hand goes round, once
+        @media (hover: none) {
+            &:hover:not(:disabled) #{$minute} {
+                animation: iconSpin 1.1s $sway;
+            }
+        }
+    }
+}
+
+// Send: the paper plane flies off and comes back
+@mixin fly($part: svg) {
+    @include on-hover($part, iconFly 0.7s);
+}
+
+// An eye blinks
+@mixin blink($part: svg) {
+    @include on-hover($part, iconBlink 0.4s ease-in-out);
+}
+
+// Swings to and fro, hanging from $origin: a tag from its hole, a flag from its pole, a pin from its point
+@mixin swing($part: svg, $origin: center) {
+    @include on-hover($part, iconSwing 0.7s ease-in-out, $origin);
+}
+
+// A bin's lid comes up on its right edge, and down again
+@mixin lift($lid) {
+    @include on-hover($lid, iconLift 0.6s $sway, right bottom);
+}
+
+// A speech bubble swells from its tail ($tail: where the tail ends, in the drawing's box)
+@mixin say($part: svg, $tail: right bottom) {
+    @include on-hover($part, iconSay 0.5s $sway, $tail);
+}
+
+// A calendar's page turns over: $page is the sheet under its top (the rings stay)
+@mixin turn-page($page) {
+    @include on-hover($page, iconTurnPage 0.6s $sway, center top);
+}
+
+// A tick draws itself again (its path needs pathLength="100")
+@mixin draw($path) {
+    @include on-hover($path, iconDraw 0.45s ease-out);
+}
+
+// Sparkles: the big star turns a quarter (it looks the same after), the small ones flicker
+@mixin twinkle($star, $glints) {
+    @include on-hover($star, iconQuarter 0.6s $ease, center);
+    @include on-hover($glints, iconGlint 0.6s ease-in-out);
+}
+
+// A bar chart's bars go up and down, like live levels: each through its own three heights, at its own pace,
+// and back to where it rests. $bars are (part, heights, time), the heights in the drawing's units. Each bar
+// must run from its foot to the top of the chart, its stroke-dasharray at rest its height then a gap past
+// the end (stroke-dasharray="6 99"): growing that dash keeps the bar's round ends, where a scale would
+// squash them.
+@mixin levels($bars...) {
+    @each $part, $heights, $time in $bars {
+        #{$part} {
+            @for $i from 1 through 3 {
+                --level-#{$i}: #{list.nth($heights, $i)};
+            }
+        }
+
+        @include on-hover($part, iconLevels $time $sway);
+    }
+}
+
+// Two parts, one above the other, knock together: they draw $apart, come together faster and faster until
+// they touch, and go back. $gap is the room between them, edge to edge past their strokes.
+@mixin knock($upper, $lower, $gap, $apart: 1.5px) {
+    #{$upper} {
+        --icon-apart: 0 #{-$apart};
+        --icon-together: 0 #{$gap * 0.5};
+    }
+
+    #{$lower} {
+        --icon-apart: 0 #{$apart};
+        --icon-together: 0 #{-$gap * 0.5};
+    }
+
+    @include on-hover($upper, iconKnock 0.7s $sway);
+    @include on-hover($lower, iconKnock 0.7s $sway);
+}
+
+// A wave through a word: its letters grow and shrink back one after the other, each starting when the one
+// before is at its biggest (so one grows while the one before shrinks). $letters are (part, origin) pairs
+// in reading order; each letter grows about its origin.
+@mixin wave($letters...) {
+    $time: 0.46s;
+
+    @for $i from 1 through list.length($letters) {
+        $letter: list.nth($letters, $i);
+
+        @include on-hover(list.nth($letter, 1), iconSwell $time $sway ($i - 1) * $time * 0.5, list.nth($letter, 2));
+    }
+}

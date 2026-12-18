@@ -25,6 +25,18 @@ describe('AttachMenu', () => {
     expect(actions().hasAttribute('inert')).toBe(true);
   });
 
+  it('rises higher only while it is told to (Send later is on)', async () => {
+    expect(host.classList.contains('is-raised')).toBe(false);
+
+    fixture.componentRef.setInput('raised', true);
+    await fixture.whenStable();
+    expect(host.classList.contains('is-raised')).toBe(true);
+
+    fixture.componentRef.setInput('raised', false);
+    await fixture.whenStable();
+    expect(host.classList.contains('is-raised')).toBe(false);
+  });
+
   it('opens and closes with the "+"', async () => {
     toggle().click();
     await fixture.whenStable();

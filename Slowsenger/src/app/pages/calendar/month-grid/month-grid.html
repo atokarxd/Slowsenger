@@ -11,7 +11,8 @@
       [attr.aria-hidden]="page.leaving ? 'true' : null" [attr.inert]="page.leaving ? '' : null"
       (animationend)="slideEnded(page, $event)">
       @for (day of page.leaving ?? days(); track day.key) {
-        <app-day-cell [day]="day" [selected]="day.key === selectedKey()" (daySelected)="daySelected.emit($event)" />
+        <app-day-cell [day]="day" [selected]="day.key === selectedKey()" [colors]="colors()"
+          (daySelected)="daySelected.emit($event)" (dayOpened)="dayOpened.emit($event)" />
       }
     </div>
   }

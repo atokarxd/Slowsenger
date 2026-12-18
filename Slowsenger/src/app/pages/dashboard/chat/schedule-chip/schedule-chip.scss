@@ -1,4 +1,6 @@
 @use '../../../../styles/variables' as v;
+@use '../../../../styles/mixins' as m;
+@use '../../../../shared/icon-motion' as im;
 
 // The whole first row of the pill: rolls it open downward when it comes, and closed when it goes
 // (the chat marks it with animate.leave="is-leaving")
@@ -36,14 +38,15 @@ span {
     min-width: 0;
     padding: 5px 9px 5px 10px;
     border-radius: v.$radius-pill;
-    border: 1px solid rgba(33, 150, 243, 0.35);
-    background-color: rgba(33, 150, 243, 0.14);
+    border: 1px solid rgb(33 150 243 / 0.35);
+    background-color: rgb(33 150 243 / 0.14);
     color: #8cc8ff;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.2s ease;
+    @include m.touchTarget;
 
     span {
         flex-shrink: 1;
@@ -54,7 +57,7 @@ span {
 
     &:hover,
     &[aria-expanded='true'] {
-        background-color: rgba(33, 150, 243, 0.26);
+        background-color: rgb(33 150 243 / 0.26);
     }
 
     &:focus-visible {
@@ -67,17 +70,18 @@ span {
     flex-shrink: 0;
     width: 24px;
     height: 24px;
+    @include m.touchTarget;
     padding: 0;
     display: grid;
     place-items: center;
     border: none;
     border-radius: 50%;
     background-color: transparent;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(255 255 255 / 0.55);
     cursor: pointer;
 
     &:hover {
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: rgb(255 255 255 / 0.1);
         color: white;
     }
 
@@ -101,4 +105,16 @@ span {
     :host(.is-leaving) {
         animation: none;
     }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+// The clock's hands go round, the chevron steps toward the card it opens
+.chip {
+    @include im.clock('.minute-hand', '.hour-hand');
+    @include im.step(2px 0, '.chevron');
+}
+
+.cancel {
+    @include im.quarter;
 }

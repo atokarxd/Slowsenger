@@ -1,0 +1,13 @@
+<form class="reason-form" (submit)="$event.preventDefault(); submit()">
+  <label class="question">
+    <span>{{ label() }}</span>
+    <textarea #field class="field" rows="3" [attr.maxlength]="max" [placeholder]="placeholder()" [value]="text()"
+      [disabled]="busy()" (input)="text.set($any($event.target).value)" (keydown.escape)="$event.stopPropagation(); cancelled.emit()"
+      (keydown.meta.enter)="submit()" (keydown.control.enter)="submit()"></textarea>
+  </label>
+  <div class="foot">
+    <span class="counter" [class.is-short]="length() < min" aria-live="polite">{{ counter() }}</span>
+    <button type="button" class="cancel" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="go" [class.is-danger]="danger()" [disabled]="!ready() || busy()">{{ action() }}</button>
+  </div>
+</form>

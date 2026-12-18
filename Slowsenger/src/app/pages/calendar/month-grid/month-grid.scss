@@ -1,5 +1,6 @@
 @use '../../../styles/variables' as v;
 @use '../calendar-theme' as t;
+@use '../calendar-layout' as l;
 
 :host {
     display: flex;
@@ -45,19 +46,26 @@
     overflow: hidden;
     touch-action: pan-y pinch-zoom; // the page still scrolls up and down; sideways is the month swipe
 
+    // Zooming between the year and the month: the month grows out of its place in the year
+    @include t.zoom-focus(year-month);
+
     // On wider screens the weeks share the height the page gives the grid
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$side-by-side} {
         flex: 1;
         min-height: 0;
     }
 }
 
-// Fixed rows on phones
+// Fixed rows on phones; taller on a tablet held upright, where the month spans the screen's width
 .day-grid {
     grid-area: 1 / 1;
     grid-auto-rows: 46px;
 
-    @media (min-width: v.$bp-tablet) {
+    @media #{l.$upright-tablet} {
+        grid-auto-rows: clamp(64px, 9vw, 110px);
+    }
+
+    @media #{l.$side-by-side} {
         min-height: 0;
         grid-template-rows: repeat(6, minmax(0, 1fr));
     }

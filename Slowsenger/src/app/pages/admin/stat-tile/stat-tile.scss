@@ -1,0 +1,192 @@
+@use '../../../styles/variables' as v;
+@use '../../../shared/motion' as m;
+
+@include m.keyframes;
+
+// The tile's own surface: a step above the panel. The dots wear a ring of it.
+$surface: color-mix(in srgb, white 4%, v.$primary-color);
+// The tile's colour (--series, set from the color input): the line, its dots and its glow
+$series: var(--series, #{v.$accent-color});
+$plot-height: 40px;
+// Room around the line for the dots (8px wide, with a 2px ring)
+$dot-room: 6px;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 14px 16px 12px;
+    border-radius: 12px;
+    border: 1px solid rgb(255 255 255 / 0.07); // as the calendar's day cells
+    background-color: $surface;
+}
+
+.label {
+    font-size: 13px;
+    color: rgb(255 255 255 / 0.65);
+}
+
+// Proportional figures: a big number on its own (not a column)
+.value {
+    display: grid;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: v.$secondary-color;
+}
+
+.change {
+    display: grid;
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.6);
+    --roll-delay: 0.06s; // follows the number a moment later
+}
+
+.plot {
+    position: relative;
+    height: $plot-height;
+    margin: 10px $dot-room $dot-room;
+    outline: none;
+    cursor: crosshair;
+    touch-action: pan-y;
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: $dot-room;
+        border-radius: 4px;
+    }
+}
+
+.line,
+.glow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+// Under the line, down to the bottom of the plot: the colour fades out downwards
+.glow-top {
+    stop-color: $series;
+    stop-opacity: 0.32;
+}
+
+.glow-bottom {
+    stop-color: $series;
+    stop-opacity: 0;
+}
+
+// The line itself shines a little downwards too
+.line {
+    filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--series, #{v.$accent-color}) 55%, transparent));
+
+    path {
+        fill: none;
+        stroke: $series;
+        stroke-width: 2px;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+    }
+}
+
+.crosshair {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 1px;
+    translate: -0.5px 0;
+    background-color: rgb(255 255 255 / 0.25);
+    pointer-events: none;
+}
+
+.dot {
+    position: absolute;
+    box-sizing: content-box;
+    width: 8px;
+    height: 8px;
+    translate: -50% -50%;
+    border: 2px solid $surface;
+    border-radius: 50%;
+    background-color: $series;
+    pointer-events: none;
+}
+
+// Value first, the day after it
+.tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    translate: -50% 0;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    border-radius: 6px;
+    background-color: #111111;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.7);
+    pointer-events: none;
+
+    strong {
+        font-size: 13px;
+        color: v.$secondary-color;
+    }
+
+    // At the ends it opens inwards, not to be cut off by the tile's edge
+    &.is-left {
+        translate: calc(-100% + 12px) 0;
+    }
+
+    &.is-right {
+        translate: -12px 0;
+    }
+}
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+@include m.moving {
+    // The first time: the line is drawn in from the left, its glow with it; today's dot comes up at the
+    // end. The window is a little wider than the plot, for the line's shine and the dot's ring.
+    // A parent can hold it back with --draw-delay (the statistics do, while the tile pixel-reveals).
+    .plot.is-drawing {
+        animation: drawIn 0.9s m.$ease var(--draw-delay, 0s) both;
+
+        .dot.is-today {
+            animation: motionPop 0.3s m.$ease calc(var(--draw-delay, 0s) + 0.55s) both;
+        }
+    }
+
+    // New numbers: the line and its glow glide to their new shape, today's dot with them (browsers that
+    // cannot animate a path's shape just show the new one)
+    .line path,
+    .glow path {
+        transition: d 0.6s m.$ease;
+    }
+
+    .dot.is-today {
+        transition: left 0.6s m.$ease, top 0.6s m.$ease;
+    }
+
+    .tooltip.is-entering {
+        animation: motionFadeIn 0.15s ease-out;
+    }
+
+    .crosshair {
+        animation: motionFadeIn 0.15s ease-out;
+    }
+}
+
+@keyframes drawIn {
+    from {
+        clip-path: inset(-12px 100% -12px -12px);
+    }
+
+    to {
+        clip-path: inset(-12px -12px -12px -12px);
+    }
+}

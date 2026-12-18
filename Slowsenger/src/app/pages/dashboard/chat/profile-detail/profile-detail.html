@@ -95,6 +95,45 @@
   }
   <p class="note">Everyone in this chat sees the nicknames.</p>
 
+  <!-- Reporting to the administrators: always with a short reason (docs/ADMINISTRATION.md, section 3).
+       The link and the form take turns: the new one rises in, while the card's glass grows or shrinks to it. -->
+  <div class="report">
+    @if (reporting()) {
+      <div class="report-turn" animate.enter="report-in">
+        <div class="report-open">
+          @if (isGroup()) {
+            <div class="report-who" role="radiogroup" aria-label="Who do you report?">
+              <span class="report-question">Who do you report?</span>
+              <div class="report-people">
+                @for (person of people(); track person.id) {
+                  <button type="button" role="radio" class="report-person" [class.is-on]="reportedId() === person.id"
+                    [attr.aria-checked]="reportedId() === person.id" (click)="reportedId.set(person.id)">{{ person.name }}</button>
+                }
+              </div>
+            </div>
+          }
+          <app-reason-form label="Why? Briefly, in your own words." action="Report" [danger]="true"
+            placeholder="For example: they asked for my card details." [busy]="sendingReport()" [allowed]="!!reportedId()"
+            (submitted)="sendReport($event)" (cancelled)="reporting.set(false)" />
+          <p class="report-note">An administrator sees your reason and the last {{ reportContext }} messages of this chat.
+            They are not told who reported them.</p>
+        </div>
+      </div>
+    } @else {
+      <div class="report-turn" animate.enter="report-in">
+        <div class="report-closed">
+          <button type="button" class="report-btn" (click)="startReport()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+            </svg>
+            {{ isGroup() ? 'Report someone…' : 'Report…' }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
   <!-- A group: leaving it deletes the chat for you (the others keep it). Asks once more before it does. -->
   @if (isGroup()) {
     <div class="leave" [class.is-asking]="confirmingLeave()">
@@ -106,7 +145,8 @@
         <button type="button" class="leave-btn" (click)="confirmingLeave.set(true)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path class="arrow" d="M16 17l5-5-5-5M21 12H9" />
           </svg>
           Leave group
         </button>

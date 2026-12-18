@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { firstValueFrom, from, map, Observable } from 'rxjs';
+import { APPEAL_EMAIL, BanNotice, banMessage } from '../admin/ban-message';
 import { DEFAULT_AVATAR } from '../default-avatar';
 import { conversationKey, NICKNAME_MAX_LENGTH, threadConversation } from './conversation-key';
 import { SupabaseService } from './supabase.service';
@@ -106,13 +107,15 @@ export class SlowsengerDataService {
     }
 
     signIn(email: string, password: string): Observable<void> {
-        return from(this.supabase.auth.signInWithPassword({ email: this.normalizeEmail(email), password })).pipe(
-            map(({ error }) => {
-                if (error) {
-                    throw error;
-                }
-            })
-        );
+        return from((async () => {
+            const { error } = await this.supabase.auth.signInWithPassword({ email: this.normalizeEmail(email), password });
+            if (!error) return;
+            if (error.code !== 'user_banned') throw error;
+            // A banned person is told until when, why, and where to appeal (docs/ADMINISTRATION.md, section 6).
+            // Supabase Auth says only that the account is banned; ban_notice tells the rest, for the right password.
+            const { data: ban } = await this.supabase.rpc('ban_notice', { p_email: this.normalizeEmail(email), p_password: password });
+            throw new Error(ban ? banMessage(ban as BanNotice) : `This account is suspended. You can appeal by e-mail: ${APPEAL_EMAIL}`);
+        })());
     }
 
     registerWithProfile(input: RegistrationInput): Observable<void> {

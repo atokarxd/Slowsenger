@@ -49,4 +49,29 @@ describe('DayCell', () => {
     element.querySelector<HTMLButtonElement>('.day')?.click();
     expect(selected).toHaveBeenCalledWith(date);
   });
+
+  it('tells what a zoom in over it opens, and opens on a double click', async () => {
+    await render(day(0));
+    const button = element.querySelector<HTMLButtonElement>('.day')!;
+    expect(button.getAttribute('data-zoom-anchor')).toBe('2026-11-04');
+    const opened = vi.fn();
+    fixture.componentInstance.dayOpened.subscribe(opened);
+    button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(opened).toHaveBeenCalledWith(date);
+  });
+
+  it('shows an open one in the colour of the person it is with, the others in their status colour', async () => {
+    const proposal = makeCommitment({ id: 'ask', title: 'Ask', due: date.toISOString(), status: 'proposed' });
+    await render({ ...day(1), commitments: [...day(1).commitments, proposal] });
+    fixture.componentRef.setInput('colors', new Map([['c0', '#f472b6']]));
+    await fixture.whenStable();
+
+    const [open, asked] = [...element.querySelectorAll<HTMLElement>('.chip')];
+    expect(open.style.getPropertyValue('--person-color')).toBe('#f472b6');
+    expect(asked.dataset['status']).toBe('proposed');
+    expect(asked.style.getPropertyValue('--person-color')).toBe('');
+    const [openDot, askedDot] = [...element.querySelectorAll<HTMLElement>('app-status-dot')];
+    expect(openDot.style.getPropertyValue('--status-color')).toBe('#f472b6');
+    expect(askedDot.style.getPropertyValue('--status-color')).toBe('');
+  });
 });

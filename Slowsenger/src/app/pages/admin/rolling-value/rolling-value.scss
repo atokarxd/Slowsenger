@@ -1,0 +1,68 @@
+@use '../../../shared/motion' as m;
+
+// The old and the new text share one place (a single grid cell); the window cuts them where they leave
+// it. A parent may delay the roll with --roll-delay (the line under a number follows it a moment later).
+:host {
+    display: inline-grid;
+    justify-items: start;
+    overflow: hidden;
+    vertical-align: bottom;
+}
+
+.roll-item {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+}
+
+$time: 0.5s;
+$ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+@include m.moving {
+    :host([data-roll='up']) {
+        > .is-entering {
+            animation: rollInUp $time $ease var(--roll-delay, 0s) both;
+        }
+
+        > .is-leaving {
+            animation: rollOutUp $time $ease var(--roll-delay, 0s) both;
+        }
+    }
+
+    :host([data-roll='down']) {
+        > .is-entering {
+            animation: rollInDown $time $ease var(--roll-delay, 0s) both;
+        }
+
+        > .is-leaving {
+            animation: rollOutDown $time $ease var(--roll-delay, 0s) both;
+        }
+    }
+}
+
+@keyframes rollInUp {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}
+
+@keyframes rollOutUp {
+    to {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+}
+
+@keyframes rollInDown {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+}
+
+@keyframes rollOutDown {
+    to {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}

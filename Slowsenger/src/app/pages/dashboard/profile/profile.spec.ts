@@ -45,10 +45,18 @@ describe('Profile', () => {
     expect(component).toBeTruthy();
   });
 
-  it('has no Save or close button', () => {
+  it('has no Save button', () => {
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>);
     expect(buttons.map((b) => b.textContent?.trim())).not.toContain('Save');
-    expect(fixture.nativeElement.querySelector('.profile-close-button')).toBeNull();
+  });
+
+  // Shown on phones only (profile.scss), where the card leaves hardly any room to tap outside
+  it('saves and closes with its close button, as with a click outside', () => {
+    const update = vi.spyOn(data, 'updateProfile').mockReturnValue(of(undefined));
+    editFirstName('Changed');
+    press(fixture.nativeElement.querySelector('.profile-close-button[aria-label="Close"]'));
+    expect(closeCount).toBe(1);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Changed' }));
   });
 
   it('closes without saving when nothing changed', () => {
@@ -56,6 +64,11 @@ describe('Profile', () => {
     press(document.body);
     expect(closeCount).toBe(1);
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('closes with Escape, as with a click outside', () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closeCount).toBe(1);
   });
 
   it('stays open on a click inside the card', () => {

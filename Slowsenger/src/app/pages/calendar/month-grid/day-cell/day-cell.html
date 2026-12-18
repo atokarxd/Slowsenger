@@ -1,17 +1,19 @@
-<button type="button" class="day"
+<button type="button" class="day" appCursorGlow
   [class.is-outside]="!day().inMonth"
   [class.is-today]="day().isToday"
   [class.is-selected]="selected()"
   [attr.aria-label]="label()"
   [attr.aria-pressed]="selected()"
   [attr.aria-current]="day().isToday ? 'date' : null"
-  (click)="daySelected.emit(day().date)">
+  [attr.data-zoom-anchor]="day().key"
+  (click)="daySelected.emit(day().date)"
+  (dblclick)="dayOpened.emit(day().date)">
   <span class="day-number">{{ day().date.getDate() }}</span>
 
   @if (entries().length) {
     <span class="chips">
       @for (entry of chips(); track entry.commitment.id) {
-        <span class="chip" [attr.data-status]="entry.status">{{ entry.commitment.title }}</span>
+        <span class="chip" [attr.data-status]="entry.status" [style.--person-color]="entry.color">{{ entry.commitment.title }}</span>
       }
       @if (hiddenCount()) {
         <span class="more">+{{ hiddenCount() }} more</span>
@@ -20,7 +22,7 @@
 
     <span class="dots">
       @for (entry of dots(); track entry.commitment.id) {
-        <app-status-dot [status]="entry.status" />
+        <app-status-dot [status]="entry.status" [style.--status-color]="entry.color" />
       }
     </span>
   }

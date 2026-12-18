@@ -35,7 +35,11 @@ export class MonthGrid {
   readonly selected = input.required<Date>();
   /** Commitments by dayKey, as groupByDay returns them. */
   readonly commitmentsByDay = input<ReadonlyMap<string, Commitment[]>>(new Map());
+  /** The open commitments' colours, by id (eventColors). */
+  readonly colors = input<ReadonlyMap<string, string>>(new Map());
   readonly daySelected = output<Date>();
+  /** A day double-clicked, to zoom into. */
+  readonly dayOpened = output<Date>();
   /** A sideways swipe on a touch screen: 1 to turn to the next month, -1 to the previous one. */
   readonly swiped = output<1 | -1>();
 

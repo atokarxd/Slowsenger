@@ -8,6 +8,7 @@
     min-height: 0;
 }
 
+// Flat on the panel, each day in a faint frame; the selected one's is brighter
 .day {
     box-sizing: border-box;
     width: 100%;
@@ -18,26 +19,20 @@
     align-items: center;
     gap: 4px;
     padding: 5px 4px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 10px;
+    background: transparent;
     font: inherit;
     color: inherit;
     text-align: left;
     overflow: hidden;
     cursor: pointer;
-    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 
-    @media (min-width: v.$bp-desktop) {
+    @include t.cell-hover('.is-selected', $glow: 140px);
+
+    @media (width >= v.$bp-desktop) {
         align-items: stretch;
-        padding: 8px;
-    }
-
-    // Mouse only: on a touch screen the hover would stay on the last cell touched
-    @media (hover: hover) {
-        &:hover:not(.is-selected) {
-            background: rgba(v.$accent-color, 0.1);
-        }
+        padding: 6px;
     }
 
     &:focus-visible {
@@ -50,15 +45,16 @@
     }
 
     &.is-selected {
-        border-color: rgba(v.$accent-color, 0.8);
-        background: rgba(v.$accent-color, 0.16);
-        box-shadow: 0 6px 18px rgba(v.$accent-color, 0.25);
+        border-color: rgb(255 255 255 / 0.25);
+        background: rgb(255 255 255 / 0.07);
+
+        // Zooming into the day: its cell opens into the day's hours
+        @include t.zoom-focus(month-day);
     }
 
     &.is-today .day-number {
         background: v.$accent-color;
         color: #ffffff;
-        box-shadow: 0 4px 12px rgba(v.$accent-color, 0.5);
     }
 }
 
@@ -80,42 +76,20 @@
     gap: 3px;
     min-width: 0;
 
-    @media (min-width: v.$bp-desktop) {
+    @media (width >= v.$bp-desktop) {
         display: flex;
     }
 }
 
 .chip {
-    @include t.status-color;
+    @include t.event;
 
-    padding: 2px 6px 2px 7px;
-    border-left: 3px solid var(--status-color);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.07);
+    padding: 2px 6px;
     font-size: 0.7rem;
     line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-
-    &[data-status='proposed'] {
-        background: transparent;
-        outline: 1px dashed rgba(255, 255, 255, 0.3);
-        outline-offset: -1px;
-    }
-
-    &[data-status='completed'] {
-        opacity: 0.7;
-    }
-
-    &[data-status='rejected'] {
-        opacity: 0.55;
-        text-decoration: line-through;
-    }
-
-    &[data-status='withdrawn'] {
-        opacity: 0.55;
-    }
 }
 
 .more {
@@ -133,7 +107,7 @@
         height: 6px;
     }
 
-    @media (min-width: v.$bp-desktop) {
+    @media (width >= v.$bp-desktop) {
         display: none;
     }
 }
@@ -181,7 +155,7 @@
 @keyframes todayPing {
     0% {
         transform: scale(0.4);
-        box-shadow: 0 0 0 0 rgba(v.$accent-color, 0.8), 0 4px 12px rgba(v.$accent-color, 0.5);
+        box-shadow: 0 0 0 0 rgba(v.$accent-color, 0.8);
     }
 
     35% {
@@ -193,6 +167,6 @@
     }
 
     100% {
-        box-shadow: 0 0 0 14px rgba(v.$accent-color, 0), 0 4px 12px rgba(v.$accent-color, 0.5);
+        box-shadow: 0 0 0 14px rgba(v.$accent-color, 0);
     }
 }

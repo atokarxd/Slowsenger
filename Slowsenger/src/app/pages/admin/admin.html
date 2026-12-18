@@ -1,0 +1,68 @@
+<main class="admin-layout">
+
+  <aside class="tool-panel" aria-label="Administration tools">
+    <header class="panel-head">
+      <h1>Administration</h1>
+      <p>You see counts and neutral summaries. Every step towards a person needs a reason, and goes into the log.</p>
+    </header>
+
+    <nav class="tools">
+      @for (item of tools; track item.id) {
+        <button type="button" class="tool" [class.is-current]="item.id === tool()"
+          [attr.aria-current]="item.id === tool() ? 'page' : null" [appShortcut]="item.key" [shortcutLabel]="item.name"
+          (click)="tool.set(item.id)">
+          <svg class="tool-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @switch (item.id) {
+              @case ('stats') {
+                <!-- Each bar runs from its foot to the top and shows only its height (stroke-dasharray: the height,
+                     then a gap past the end), so it can go up and down and keep its round ends -->
+                <path class="bar-1" d="M5 20V3" stroke-dasharray="6 99" />
+                <path class="bar-2" d="M12 20V3" stroke-dasharray="15 99" />
+                <path class="bar-3" d="M19 20V3" stroke-dasharray="9 99" />
+              }
+              @case ('alerts') { <path class="sign" d="M12 3.5 2.8 19.5h18.4L12 3.5ZM12 10v4M12 17h.01" /> }
+              @case ('log') { <path class="lines" d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /> }
+              @case ('system') {
+                <!-- The two servers apart, so they can knock together -->
+                <path class="server-upper" d="M4 4h16v6H4zM8 7h.01" />
+                <path class="server-lower" d="M4 14h16v6H4zM8 17h.01" />
+              }
+            }
+          </svg>
+          <span class="tool-text">
+            <span class="tool-name">{{ item.name }}</span>
+            <span class="tool-note">{{ item.note }}</span>
+          </span>
+          @if (item.id === 'alerts') {
+            <!-- Pops up with the first new alert, a new number rolls in, and it shrinks away at none -->
+            <span class="badge-slot">
+              @for (count of newAlerts() ? [newAlerts()] : []; track $index) {
+                <span class="badge" animate.enter="is-entering" animate.leave="is-leaving"
+                  [attr.aria-label]="count + ' new'">
+                  <app-rolling-value [value]="count" />
+                </span>
+              }
+            </span>
+          }
+        </button>
+      }
+    </nav>
+  </aside>
+
+  <section class="tool-main" [attr.aria-label]="current().name">
+    <!-- The chosen tool rises in -->
+    @switch (tool()) {
+      @case ('stats') { <app-stats-tool animate.enter="tool-in" /> }
+      @case ('alerts') { <app-alerts-tool animate.enter="tool-in" (changed)="countNewAlerts()" /> }
+      @case ('log') { <app-log-tool animate.enter="tool-in" /> }
+      @case ('system') { <app-system-tool animate.enter="tool-in" /> }
+    }
+  </section>
+
+</main>
+
+<!-- Phones: the page blurs more and more under the tools at the top and under the taskbar, as the calendar does -->
+<app-progressive-blur class="page-top-blur" edge="top" />
+<app-progressive-blur class="page-bottom-blur" edge="bottom" />
+<app-taskbar appTaskbarNav></app-taskbar>

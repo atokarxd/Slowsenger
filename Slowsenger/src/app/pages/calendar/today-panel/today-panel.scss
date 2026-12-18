@@ -2,10 +2,15 @@
 @use '../calendar-theme' as t;
 @use '../round-button' as rb;
 @use '../../../styles/mixins' as m;
+@use '../../../shared/icon-motion' as im;
 
 $drawer-time: 950ms; // the chat steps back at the same pace (chat.scss)
 $drawer-swing: 90deg; // positive: the far (right) side turned away, the leading edge in front
 $drawer-straighten: 950ms; // longer than the slide, so it lands still turned and then straightens
+
+// The header and the footer float over the list, which scrolls under them (see .drawer-body)
+$header-space: 87px; // 20px + the title and the date (53px) + 14px
+$footer-space: 73px; // 14px + the link (39px) + 20px
 
 // Covers the chat area; z-index puts it above the chat header (9) and input (8).
 :host {
@@ -22,7 +27,7 @@ $drawer-straighten: 950ms; // longer than the slide, so it lands still turned an
 .scrim {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgb(0 0 0 / 0.5);
     backdrop-filter: blur(2px);
     opacity: 0;
     transition: opacity 0.3s ease;
@@ -30,19 +35,18 @@ $drawer-straighten: 950ms; // longer than the slide, so it lands still turned an
 
 .drawer {
     //@include t.glass-panel;
-    @include m.glassEffect();
+    @include m.glassEffect;
     border-radius: v.$radius-md;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(155deg, rgba(70, 70, 70, 0.42), rgba(24, 24, 24, 0.62));
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: linear-gradient(155deg, rgb(70 70 70 / 0.42), rgb(24 24 24 / 0.62));
     box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        0 24px 60px rgb(0 0 0 / 0.45),
+        inset 0 1px 0 rgb(255 255 255 / 0.1);
 
 
     position: absolute;
-    top: 10px;
+    inset-block: 10px;
     right: 10px;
-    bottom: 10px;
     box-sizing: border-box;
     width: min(360px, calc(100% - 20px));
     display: flex;
@@ -82,6 +86,11 @@ $drawer-straighten: 950ms; // longer than the slide, so it lands still turned an
 }
 
 .drawer-header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    box-sizing: border-box;
+    height: $header-space;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -100,29 +109,88 @@ $drawer-straighten: 950ms; // longer than the slide, so it lands still turned an
         margin: 6px 0 0;
         font-size: 0.8rem;
         letter-spacing: 0.4px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgb(255 255 255 / 0.6);
     }
 }
 
 .close-btn {
     @include rb.round-button;
+    @include im.quarter;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
+// Behind the header and the footer: the list passing under them blurs more and more toward the edge
+.drawer > app-progressive-blur {
+    z-index: 1;
+}
+
+// A little past the header and the footer, so their text sits well inside the blur, not at its faint end
+// (as the day header's in the calendar)
+.top-blur {
+    inset: 0 0 auto;
+    height: $header-space + 14px;
+}
+
+.bottom-blur {
+    inset: auto 0 0;
+    height: $footer-space + 14px;
+}
+
+$body-padding: $header-space + 6px 20px $footer-space + 20px;
+
 .drawer-body {
+    position: relative; // for the loading placeholder while it fades out
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 22px;
-    padding: 6px 20px 20px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    padding: $body-padding;
+    // No scrollbar: it would run up into the blur behind the header and down into the one behind the footer
+    // (as the calendar's day list). The list still scrolls with the wheel, the trackpad, touch and the keyboard.
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none; // older Safari
+    }
+}
+
+// Loading: one big pixel fills the list (--big-pixel in styles.scss), with the cards' corners
+.skeleton-fill {
+    flex: 1;
+    border-radius: 14px;
+    background-color: var(--big-pixel);
+    animation: var(--big-pixel-breathe);
+
+    // Loaded: it fades out over the sections coming in its place, so the two overlap; quickly, as
+    // the chat's (.chat-window.is-leaving in chat.scss). Out of the flow, but where it was (inside
+    // the body's padding), so the sections start at the top and not below it.
+    &.is-leaving {
+        position: absolute;
+        inset: $body-padding;
+        z-index: 1;
+        pointer-events: none;
+        animation: skeletonOut 0.22s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+}
+
+@keyframes skeletonOut {
+    to {
+        opacity: 0;
+    }
 }
 
 .drawer-footer {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    box-sizing: border-box;
+    height: $footer-space;
     padding: 14px 20px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .calendar-link {
@@ -150,4 +218,6 @@ $drawer-straighten: 950ms; // longer than the slide, so it lands still turned an
         outline: 2px solid #ffffff;
         outline-offset: 2px;
     }
+
+    @include im.step(3px 0);
 }

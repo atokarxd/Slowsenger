@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Shortcut } from '../../../../shared/shortcut/shortcut';
 
 /** What can be picked from the attach menu. */
 export type AttachAction = 'file' | 'invite' | 'gif' | 'send-later';
@@ -12,11 +13,13 @@ export type AttachAction = 'file' | 'invite' | 'gif' | 'send-later';
  */
 @Component({
   selector: 'app-attach-menu',
+  imports: [Shortcut],
   templateUrl: './attach-menu.html',
   styleUrl: './attach-menu.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.is-open]': 'open()',
+    '[class.is-raised]': 'raised()',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(document:keydown.escape)': 'onEscape()',
   },
@@ -28,6 +31,8 @@ export class AttachMenu {
   readonly open = signal(false);
   /** In a group: a commitment is between two people, so there is no invite to send (yet). */
   readonly inviteDisabled = input(false);
+  /** "Send later" is on: the message pill is a row taller, so the actions rise that much higher to clear it. */
+  readonly raised = input(false);
   readonly picked = output<AttachAction>();
 
   toggle(): void {

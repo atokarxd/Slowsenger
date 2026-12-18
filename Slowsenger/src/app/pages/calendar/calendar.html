@@ -2,19 +2,41 @@
 
 <main class="calendar-layout">
 
-  <section class="calendar-main" aria-label="Commitment calendar">
-    <app-aurora />
+  <!-- Zooms like a map: a pinch, Ctrl + wheel, + and - or the switch in the header (calendar-zoom.ts) -->
+  <section class="calendar-main" aria-label="Commitment calendar" appCalendarZoom [pagesOnWheel]="pagesOnWheel()"
+    [attr.data-morph]="morph()" (zoomed)="zoom($event)" (paged)="page($event)">
 
-    <app-month-header [year]="viewYear()" [month]="viewMonth()"
-      (previousClicked)="shiftMonth(-1)" (todayClicked)="goToToday()" (nextClicked)="shiftMonth(1)" />
+    <app-calendar-header [level]="level()" [year]="viewYear()" [month]="viewMonth()" [date]="selected()"
+      (previousClicked)="page(-1)" (todayClicked)="goToToday()" (nextClicked)="page(1)"
+      (levelChosen)="chooseLevel($event)" />
 
-    <app-status-summary [commitments]="commitments()" />
+    <app-status-summary [commitments]="commitments()" [people]="people()" />
 
-    <app-month-grid [year]="viewYear()" [month]="viewMonth()" [selected]="selected()"
-      [commitmentsByDay]="byDay()" (daySelected)="select($event)" (swiped)="shiftMonth($event)" />
+    @switch (level()) {
+      @case ('year') {
+        <app-year-grid [year]="viewYear()" [month]="viewMonth()" [commitmentsByDay]="byDay()" [colors]="colors()"
+          (monthOpened)="openMonth($event)" />
+      }
+      @case ('month') {
+        <app-month-grid [year]="viewYear()" [month]="viewMonth()" [selected]="selected()"
+          [commitmentsByDay]="byDay()" [colors]="colors()" (daySelected)="select($event)"
+          (dayOpened)="openDay($event)" (swiped)="shiftMonth($event)" />
+      }
+      @case ('day') {
+        <!-- A new one for each day, so it opens at that day's hours -->
+        @for (day of [selectedDay()]; track day) {
+          <app-day-timeline [date]="selected()" [commitments]="selectedCommitments()" [colors]="colors()" />
+        }
+      }
+    }
   </section>
 
-  <aside class="day-panel" aria-label="Selected day">
+  <aside class="day-panel" [class.is-loading]="isLoading()" aria-label="Selected day">
+    <!-- Loading: one big pixel over the whole panel (see .day-panel.is-loading in calendar.scss).
+         Once loaded it fades out over the day list (animate.leave) -->
+    @if (isLoading()) {
+      <div class="skeleton-fill" aria-hidden="true" animate.leave="is-leaving"></div>
+    }
     <app-progressive-blur edge="top" />
     <app-day-header [date]="selected()" />
 
@@ -25,6 +47,8 @@
 
 </main>
 
-<!-- Outside the layout, which fades out at the bottom on phones -->
-<app-progressive-blur edge="bottom" />
+<!-- Outside the layout, which fades out at the bottom on phones. There it scrolls as a whole, under a blur at
+     the top of the screen too -->
+<app-progressive-blur class="page-top-blur" edge="top" />
+<app-progressive-blur class="page-bottom-blur" edge="bottom" />
 <app-taskbar appTaskbarNav></app-taskbar>

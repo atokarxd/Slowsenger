@@ -46,6 +46,7 @@ import { SendLater, nextMorning, scheduleLabel } from './send-later/send-later';
 import { ScheduleChip } from './schedule-chip/schedule-chip';
 import { GroupAvatar, memberColor } from '../../../shared/group-avatar/group-avatar';
 import { NicknameService } from '../../../core/nicknames/nickname.service';
+import { Shortcut } from '../../../shared/shortcut/shortcut';
 import { DetailOrigin, ProfileDetail } from './profile-detail/profile-detail';
 import { ChatSummary, SUMMARY_MIN_UNREAD, unreadCount } from './chat-summary/chat-summary';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -126,6 +127,7 @@ interface ChatMessage {
   imports: [
     CommonModule, TodayButton, TodayPanel, CommitmentComposer, ProgressiveBlur, AttachMenu, ChatCommitmentCard,
     GifPicker, MessageAttachment, SendLater, ScheduleChip, GroupAvatar, ProfileDetail, ChatSummary, PixelReveal,
+    Shortcut,
   ],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',

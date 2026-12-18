@@ -1,10 +1,49 @@
-/* You can add global styles to this file, and also import other style files */
+// Global styles for the whole app
 @use './app/styles/variables' as v;
-@use './app/styles/mixins' as m;
+@use './app/shared/icon-motion' as im;
 
-@include m.pixelSkeletonGlobals;
+// Loading placeholder: one big pixel over the whole panel, a shade lighter than it, breathing slowly
+// while it waits. What loads comes in out of it in ever smaller blocks (shared/pixel-reveal).
+:root {
+    --big-pixel: rgb(255 255 255 / 0.04);
+    --big-pixel-breathe: bigPixelBreathe 1.6s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+        --big-pixel-breathe: none;
+    }
+
+    // iOS zooms the page into any field under 16px when it is focused. A field can say
+    // font-size: var(--field-font-size, 14px) instead of a media query of its own (user-list.scss does:
+    // its stylesheet is at its size budget).
+    @media (pointer: coarse) {
+        --field-font-size: 16px;
+    }
+}
+
+@keyframes bigPixelBreathe {
+    from { background-color: rgb(255 255 255 / 0.02); }
+    to { background-color: rgb(255 255 255 / 0.06); }
+}
+
+// The icons' small moves on hover (app/shared/_icon-motion.scss): their keyframes, once for the whole app.
+// The components' stylesheets only name them; Angular renames only the keyframes a stylesheet defines.
+@include im.keyframes;
+
+// Zooming the calendar (calendar.ts): the month grows out of its place in the year and the day out of
+// its cell (or back into them), while the rest of the page crossfades
+::view-transition-group(calendar-zoom),
+::view-transition-old(calendar-zoom),
+::view-transition-new(calendar-zoom) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 260ms;
+}
+
 * {
-    background-color: v.$primary-color;
     color: v.$secondary-color;
     background: transparent;
 }

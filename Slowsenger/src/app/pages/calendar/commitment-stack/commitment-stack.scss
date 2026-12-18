@@ -61,19 +61,14 @@ $group-gap: 22px; // above every heading but the first
     }
 }
 
-// Cards, and the empty text or placeholders in their place: cut off where they have gone up past
+// Cards, and the empty text in their place: cut off where they have gone up past
 // their heading (--cut is set in commitment-stack.ts)
 .item {
-    -webkit-mask-image: linear-gradient(to bottom, transparent var(--cut, 0px), #000 var(--cut, 0px));
     mask-image: linear-gradient(to bottom, transparent var(--cut, 0px), #000 var(--cut, 0px));
 }
 
 .empty {
     @include p.empty;
-}
-
-.skeleton-card {
-    @include p.skeleton;
 }
 
 // See-through glass: a card sliding over another lets it show through, blurred, so the one in front
@@ -82,7 +77,7 @@ $group-gap: 22px; // above every heading but the first
 .card-item {
     border-radius: 14px;
     background-color: color-mix(in srgb, v.$primary-color 55%, transparent);
-    @include m.glassEffect();
+    @include m.glassEffect;
     //backdrop-filter: blur(14px) saturate(140%);
     //-webkit-backdrop-filter: blur(14px) saturate(140%);
 

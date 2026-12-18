@@ -39,9 +39,9 @@ describe('CommitmentStack', () => {
     expect(cards.map((card) => card.classList.contains('first'))).toEqual([true, false, true]);
   });
 
-  it('shows placeholders while loading and the empty text when there is nothing', async () => {
+  it('shows only the heading while loading (the calendar covers it) and the empty text when there is nothing', async () => {
     await render([{ heading: 'Due this day', commitments: [], loading: true, emptyText: 'Nothing is due.' }]);
-    expect(element.querySelectorAll('.skeleton-card').length).toBe(2);
+    expect(element.querySelectorAll('.item').length).toBe(0);
     expect(element.querySelector('.count')).toBeNull();
     expect(element.querySelector('.empty')).toBeNull();
 

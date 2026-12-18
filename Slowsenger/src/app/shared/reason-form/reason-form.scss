@@ -1,0 +1,131 @@
+@use '../../styles/variables' as v;
+
+:host {
+    display: block;
+}
+
+.reason-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.question {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: v.$secondary-color;
+}
+
+// As the nickname field of the profile card
+.field {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 72px;
+    padding: 8px 12px;
+    resize: vertical;
+    border-radius: 10px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background-color: rgb(255 255 255 / 0.06);
+    color: v.$secondary-color;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.2s, background-color 0.2s;
+
+    // iOS zooms the page into any field under 16px when it is focused
+    @media (pointer: coarse) {
+        font-size: 16px;
+    }
+
+    &::placeholder {
+        color: rgb(255 255 255 / 0.4);
+    }
+
+    &:focus {
+        border-color: v.$accent-color;
+        background-color: rgb(255 255 255 / 0.08);
+    }
+}
+
+.foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.counter {
+    flex: 1;
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.55);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s ease;
+
+    &.is-short {
+        color: rgb(255 255 255 / 0.45);
+    }
+}
+
+.cancel,
+.go {
+    padding: 6px 14px;
+    border-radius: v.$radius-pill;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    // Gives way a little under a press
+    @media (prefers-reduced-motion: no-preference) {
+        &:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+    }
+}
+
+.cancel {
+    background-color: transparent;
+    color: rgb(255 255 255 / 0.7);
+
+    &:hover:not(:disabled) {
+        color: white;
+    }
+}
+
+.go {
+    background-color: v.$accent-color;
+    color: white;
+
+    &:hover:not(:disabled) {
+        background-color: color-mix(in srgb, v.$accent-color 85%, black);
+    }
+
+    // As the "Leave" of a group (profile-detail.scss)
+    &.is-danger {
+        background-color: #ef4444;
+
+        &:hover:not(:disabled) {
+            background-color: #dc2626;
+        }
+
+        &:focus-visible {
+            outline-color: #f87171;
+        }
+    }
+}

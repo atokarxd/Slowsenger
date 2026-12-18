@@ -14,6 +14,7 @@ import { TaskbarNav } from '../../../shared/taskbar-nav/taskbar-nav';
 import { ProgressiveBlur } from '../../../shared/progressive-blur/progressive-blur';
 import { PixelReveal } from '../../../shared/pixel-reveal/pixel-reveal';
 import { GroupAvatar, memberNames } from '../../../shared/group-avatar/group-avatar';
+import { Shortcut } from '../../../shared/shortcut/shortcut';
 
 interface ChatListItem {
   id: string | number;
@@ -32,7 +33,7 @@ const REFRESH_DELAY_MS = 400;
 
 @Component({
   selector: 'app-user-list',
-  imports: [CommonModule, FormsModule, Taskbar, TaskbarNav, ProgressiveBlur, GroupAvatar, PixelReveal],
+  imports: [CommonModule, FormsModule, Taskbar, TaskbarNav, ProgressiveBlur, GroupAvatar, PixelReveal, Shortcut],
   templateUrl: './user-list.html',
   styleUrl: './user-list.scss',
 })
@@ -130,6 +131,7 @@ export class UserList {
   confirmDeleteId = signal<string | number | null>(null);
 
   @ViewChild('searchBox') searchBox!: ElementRef;
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('labelSelectRef') labelSelectRef!: ElementRef;
   @Output() chatSelected = new EventEmitter<AppUserSummary>();
   /**
@@ -246,7 +248,8 @@ export class UserList {
   }
 
   onSwipeMove(event: TouchEvent | MouseEvent) {
-    if (!this.startX || this.swipingId() == null) return;
+    // Not startX: a swipe may start at the very left edge, at 0
+    if (this.swipingId() == null) return;
 
     const clientX = 'touches' in event ? event.touches[0].clientX : event.clientX;
     const clientY = 'touches' in event ? event.touches[0].clientY : event.clientY;
@@ -473,9 +476,18 @@ export class UserList {
     localStorage.setItem('pinnedUsers', JSON.stringify(this.storedPinnedIds));
   }
 
+  /** The field opens ready to type in (also with the "/" key: shared/shortcut). */
   openSearch(event: Event) {
     this.isSearchActive = true;
     event.stopPropagation();
+    setTimeout(() => this.searchInput?.nativeElement.focus());
+  }
+
+  /** Escape: the search closes and the whole list is back. */
+  closeSearch() {
+    this.isSearchActive = false;
+    this.searchTerm.set('');
+    this.searchInput?.nativeElement.blur();
   }
 
   onSearchInput(event: Event) {
@@ -492,6 +504,13 @@ export class UserList {
 
   closeNewMessageModal() {
     this.isNewMessageOpen.set(false);
+  }
+
+  /** Escape closes the new message window too (a keyboard on a tablet or a computer), or else the search. */
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.isNewMessageOpen()) this.closeNewMessageModal();
+    else if (this.isSearchActive) this.closeSearch();
   }
 
   /** Enter or a comma adds the username typed; Backspace in the empty field takes the last person off. */
@@ -590,6 +609,14 @@ export class UserList {
       const clickedInside = this.labelSelectRef.nativeElement.contains(event.target);
       if (!clickedInside) this.isLabelDropdownOpen.set(false);
     }
+  }
+
+  /**
+   * The open chat was closed (on a phone the back button gives the screen to the list): what comes into it
+   * from now on is unread again, as in any other conversation, instead of read as soon as it arrives.
+   */
+  closeThread() {
+    this.openThreadId = null;
   }
 
   selectChat(user: ChatListItem) {

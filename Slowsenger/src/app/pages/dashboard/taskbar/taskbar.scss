@@ -1,13 +1,15 @@
 @use '../../../styles/variables' as v;
 @use '../../../styles/mixins' as m;
+@use '../../../shared/icon-motion' as im;
+@use '../../../shared/motion';
 
-// Size of both taskbar buttons; the icons scale with it.
+// Size of the taskbar buttons; the icons scale with it.
 $button-size: 35px;
 // Icon of the page you are not on (1 = same as the current page's icon).
 $inactive-opacity: 0.4;
 
 .bubble {
-    @include m.glassEffect();
+    @include m.glassEffect;
     display: flex;
     align-items: center;
     justify-content: space-around;
@@ -19,13 +21,14 @@ $inactive-opacity: 0.4;
     height: 50px;
     padding: 0 20px;
     gap: 20px;
-    background-color: rgba(32, 32, 32, 0.7);
+    background-color: rgb(32 32 32 / 0.7);
     border-radius: 25px;
-    border: .5px solid rgba(240, 240, 240, .1);
+    border: .5px solid rgb(240 240 240 / 0.1);
 
 
     .chat-window,
-    .calendar-window {
+    .calendar-window,
+    .admin-window {
         background: none;
         border: none;
         color: v.$secondary-color;
@@ -50,12 +53,58 @@ $inactive-opacity: 0.4;
     }
 }
 
-// data-page comes from the TaskbarNav directive; without it both icons stay fully visible.
-:host([data-page='chat']) .calendar-window svg,
-:host([data-page='calendar']) .chat-window svg {
+// data-page comes from the TaskbarNav directive; without it every icon stays fully visible.
+:host([data-page]) .bubble > div svg {
     opacity: $inactive-opacity;
+}
+
+:host([data-page='chat']) .chat-window svg,
+:host([data-page='calendar']) .calendar-window svg,
+:host([data-page='admin']) .admin-window svg {
+    opacity: 1;
 }
 
 :host([data-page]) .bubble > div:hover svg {
     opacity: 1;
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+// The chat's bubble swells from its tail, the calendar's page turns over, the shield's tick draws itself again.
+.bubble {
+    @include im.moves {
+        // The tail's end, in the icon's box (the drawing is 69 by 64, centred in it)
+        .chat-window {
+            @include im.say(svg, 80% 96%);
+        }
+
+        .calendar-window {
+            @include im.turn-page('.page');
+        }
+
+        .admin-window {
+            @include im.draw('.tick');
+        }
+    }
+}
+
+// --- The load intro (Taskbar.intro): the icons rise one after another out of a blur, as the calendar's and
+// the administration's panels come in ---
+:host(.is-intro) .bubble > div {
+    @include motion.moving {
+        animation: taskbarIconIn 600ms motion.$ease both;
+
+        @for $i from 1 through 3 {
+            &:nth-child(#{$i}) {
+                animation-delay: 150ms + ($i - 1) * 100ms;
+            }
+        }
+    }
+}
+
+@keyframes taskbarIconIn {
+    from {
+        opacity: 0;
+        translate: 0 14px;
+        filter: blur(6px);
+    }
 }

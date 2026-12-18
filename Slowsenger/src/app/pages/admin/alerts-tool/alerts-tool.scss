@@ -1,0 +1,502 @@
+@use '../../../styles/variables' as v;
+@use '../admin-tool' as a;
+@use '../../calendar/calendar-theme' as t;
+@use '../../../shared/motion' as m;
+@use '../../../shared/icon-motion' as im;
+@use '../../../styles/mixins' as mixins;
+
+@include m.keyframes;
+
+:host {
+    @include a.tool;
+    container: alerts / inline-size;
+}
+
+// Where the alerts come: the big pixel fades out at its top while they come in under it
+.body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.loading {
+    @include m.placeholder-leaves;
+}
+
+// Wide: the list beside the selected alert. Narrow: one of them, with a way back to the list.
+.alerts {
+    display: grid;
+    gap: 12px;
+    align-items: start;
+}
+
+@container alerts (width >= 720px) {
+    .alerts {
+        grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+    }
+
+    .back {
+        display: none !important;
+    }
+}
+
+@container alerts (width < 720px) {
+    .alerts.has-selection .list,
+    .alerts:not(.has-selection) .detail {
+        display: none;
+    }
+}
+
+.list,
+.detail,
+.detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+// Open or closed: two equal halves, the light pill under the chosen one slides across
+.filter {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    align-self: flex-start;
+    border-radius: v.$radius-pill;
+    background-color: rgb(255 255 255 / 0.05);
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset-block: 3px;
+        left: 3px;
+        width: calc((100% - 10px) / 2);
+        border-radius: v.$radius-pill;
+        background-color: rgb(255 255 255 / 0.12);
+
+        @include m.moving {
+            transition: transform 0.35s m.$ease;
+        }
+    }
+
+    &.is-closed::before {
+        transform: translateX(calc(100% + 4px));
+    }
+
+    button {
+        position: relative; // over the pill
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        padding: 5px 12px;
+        border: 0;
+        border-radius: v.$radius-pill;
+        background: transparent;
+        color: rgb(255 255 255 / 0.65);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: color 0.2s;
+        @include mixins.touchTarget($position: null);
+
+        &.is-on {
+            color: v.$secondary-color;
+        }
+
+        &:focus-visible {
+            outline: 2px solid v.$accent-color;
+            outline-offset: 2px;
+        }
+    }
+
+    .count {
+        margin-left: 4px;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.7;
+    }
+}
+
+// The open and the closed list in one place (m.swap); an item that leaves folds away the same way
+.list-swap {
+    @include m.swap;
+}
+
+.items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+
+    // The gap is the items' own padding, so a leaving one folds it away too
+    > li {
+        display: grid;
+        grid-template-rows: 1fr;
+
+        > div {
+            min-height: 0;
+            padding-bottom: 8px;
+        }
+    }
+
+    > li:last-child > div {
+        padding-bottom: 0;
+    }
+}
+
+.item {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    text-align: left;
+    border-radius: 12px;
+    border: a.$frame;
+    background-color: a.$surface;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    // Lifts a little under the pointer and gives way under a press, as the calendar's day cells
+    @include t.cell-hover('.is-selected');
+
+    &.is-selected {
+        border-color: rgb(255 255 255 / 0.3);
+        background-color: color-mix(in srgb, white 7%, v.$primary-color);
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+
+    // Nobody has opened it yet: a blue mark at its start
+    &.is-new .item-top::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        margin-right: -2px;
+        border-radius: 50%;
+        background-color: v.$accent-color;
+    }
+}
+
+.item-top,
+.summary-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.time {
+    margin-left: auto;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.5);
+    white-space: nowrap;
+}
+
+.item-summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.4;
+    color: rgb(255 255 255 / 0.8);
+}
+
+.item-foot {
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.5);
+}
+
+// The severity: a dot in its status colour, and its name
+.severity {
+    white-space: nowrap;
+    color: inherit;
+
+    &[data-severity='high'] {
+        @include a.status-dot(a.$critical);
+    }
+
+    &[data-severity='medium'] {
+        @include a.status-dot(a.$serious);
+    }
+
+    &[data-severity='low'] {
+        @include a.status-dot(a.$warning);
+    }
+}
+
+.status {
+    display: inline-grid;
+    padding: 2px 8px;
+    border-radius: v.$radius-pill;
+    background-color: rgb(255 255 255 / 0.08);
+    font-weight: 500;
+}
+
+.back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px 4px 4px;
+    border: 0;
+    border-radius: v.$radius-pill;
+    background: transparent;
+    color: rgb(255 255 255 / 0.75);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+        color: white;
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+    }
+}
+
+.summary-text {
+    margin: 4px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.sources {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgb(255 255 255 / 0.75);
+}
+
+.locked-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.75);
+}
+
+.person {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 12px !important;
+
+    h3 {
+        margin: 0 !important;
+    }
+}
+
+.avatar {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.person-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.username {
+    font-size: 13px;
+    color: rgb(255 255 255 / 0.6);
+}
+
+.banned {
+    margin-top: 4px;
+    font-size: 12px;
+    @include a.status-dot(a.$critical);
+}
+
+.reasons {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    p {
+        margin: 0 0 2px;
+        font-size: 14px;
+        line-height: 1.45;
+    }
+}
+
+.messages {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+// The reported person's own messages stand out with a bar at their start
+.message {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background-color: rgb(255 255 255 / 0.04);
+    border-left: 3px solid transparent;
+
+    &.is-theirs {
+        border-left-color: rgb(255 255 255 / 0.45);
+        background-color: rgb(255 255 255 / 0.07);
+    }
+
+    p {
+        margin: 4px 0 0;
+        font-size: 14px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+}
+
+.message-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sender {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+// The steps or the reason for one (m.swap)
+.swap {
+    @include m.swap;
+}
+
+.turn {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.steps,
+.ban-length {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.step,
+.ban-length button {
+    @include a.pill-button;
+}
+
+.step {
+    &.is-primary {
+        border-color: transparent;
+        background-color: v.$accent-color;
+        color: white;
+
+        &:hover {
+            border-color: transparent;
+            background-color: color-mix(in srgb, v.$accent-color 85%, black);
+        }
+    }
+
+    // A step against the person: in the red of the group's "Leave"
+    &.is-danger {
+        border-color: rgb(239 68 68 / 0.3);
+        background-color: rgb(239 68 68 / 0.12);
+        color: #f87171;
+
+        &:hover {
+            border-color: rgb(239 68 68 / 0.5);
+            background-color: rgb(239 68 68 / 0.2);
+        }
+    }
+}
+
+.ban-length button.is-on {
+    border-color: v.$secondary-color;
+    background-color: rgb(255 255 255 / 0.12);
+}
+
+.pick {
+    padding: 24px 0;
+    text-align: center;
+}
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+@include m.moving {
+    .pick.is-entering {
+        animation: motionFadeIn 0.3s m.$fade-ease both;
+    }
+
+    // Alerts that come after the first ones: rising in one after the other; one that leaves the list
+    // (closed, or the other list chosen) folds away
+    :host(:not(.is-revealing)) .items > li.item-in {
+        animation: motionRise 0.45s m.$ease calc(min(var(--i, 0), 8) * 45ms) both;
+    }
+
+    .items > li.item-out {
+        animation: motionCollapse 0.3s m.$ease both;
+        pointer-events: none;
+
+        > div {
+            overflow: hidden;
+        }
+    }
+
+    // Another alert: rises in beside the list; on its own (narrow) it slides in from the right, and
+    // the list from the left on the way back
+    .detail-body.detail-in {
+        animation: motionRise 0.45s m.$ease both;
+    }
+
+    @container alerts (width < 720px) {
+        .detail-body.detail-in {
+            animation-name: motionSlide;
+        }
+
+        .list.is-back {
+            animation: slideBack 0.4s m.$ease both;
+        }
+    }
+
+    // A new, urgent alert: a soft ring goes out from its dot now and then
+    .item.is-new .severity[data-severity='high']::before {
+        color: a.$critical;
+        animation: motionPulse 2.4s ease-out infinite;
+    }
+
+    .banned.is-entering {
+        animation: motionRise 0.4s m.$ease both;
+    }
+}
+
+@keyframes slideBack {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.back {
+    @include im.step(-3px 0);
+}

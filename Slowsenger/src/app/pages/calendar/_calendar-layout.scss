@@ -1,0 +1,8 @@
+@use '../../styles/variables' as v;
+
+// Where the month and the day list go, by the shape of the screen.
+// Side by side, as the chat list and the chat: from tablet width, on a screen at least as wide as it is
+// tall (tablets held sideways, desktops). A tablet held upright gets the phone's single column, the
+// month above the day list: side by side its days would be thin strips three times as tall as wide.
+$side-by-side: '(min-width: #{v.$bp-tablet}) and (min-aspect-ratio: 1/1)';
+$upright-tablet: '(min-width: #{v.$bp-tablet}) and (max-aspect-ratio: 999/1000)';

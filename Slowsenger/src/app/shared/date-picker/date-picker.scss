@@ -1,5 +1,6 @@
 @use 'sass:color';
 @use '../../styles/variables' as v;
+@use '../icon-motion' as im;
 
 :host {
     display: block;
@@ -21,8 +22,8 @@ button {
     justify-content: space-between;
     gap: 8px;
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background-color: rgb(255 255 255 / 0.05);
     color: v.$secondary-color;
     font-size: 0.8333rem;
     text-align: left;
@@ -31,13 +32,13 @@ button {
     transition: border-color 0.15s, background-color 0.15s;
 
     &:hover {
-        background-color: rgba(255, 255, 255, 0.08);
+        background-color: rgb(255 255 255 / 0.08);
     }
 
     &:focus-visible,
     &.is-open {
         border-color: rgba(v.$accent-color, 0.8);
-        background-color: rgba(255, 255, 255, 0.08);
+        background-color: rgb(255 255 255 / 0.08);
     }
 
     &.is-empty .trigger-text {
@@ -72,13 +73,12 @@ button {
     box-sizing: border-box;
     padding: 14px;
     border-radius: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(155deg, rgba(70, 70, 70, 0.5), rgba(30, 30, 30, 0.62));
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: linear-gradient(155deg, rgb(70 70 70 / 0.5), rgb(30 30 30 / 0.62));
     backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
     box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        0 24px 60px rgb(0 0 0 / 0.55),
+        inset 0 1px 0 rgb(255 255 255 / 0.1);
     color: v.$secondary-color;
     font-family: v.$font-family-chat;
     overflow: hidden;
@@ -89,7 +89,7 @@ button {
         position: absolute;
         inset: 0 0 auto;
         height: 45%;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent);
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent);
         pointer-events: none;
     }
 
@@ -116,7 +116,7 @@ button {
     transition: background-color 0.15s, color 0.15s, opacity 0.15s;
 
     &:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgb(255 255 255 / 0.08);
     }
 
     &:focus-visible {
@@ -250,7 +250,7 @@ button {
     overflow-y: auto;
     padding-right: 4px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
 
     .cell {
         height: 38px;
@@ -264,7 +264,7 @@ button {
     justify-content: flex-end;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
 .text-btn {
@@ -284,4 +284,22 @@ button {
         opacity: 1;
         transform: translateY(0) scale(1);
     }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.trigger {
+    @include im.swing('.trigger-icon', 50% 0%);
+}
+
+.is-previous {
+    @include im.step(-3px 0);
+}
+
+.is-next {
+    @include im.step(3px 0);
+}
+
+.title-btn {
+    @include im.step(0 2px, '.title-chevron');
 }

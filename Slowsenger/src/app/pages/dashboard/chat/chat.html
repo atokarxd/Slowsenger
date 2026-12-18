@@ -11,39 +11,11 @@
   </div>
 </div>
 } @else if (isLoading()) {
-<div class="chat-window skeleton-mode" animate.leave="is-leaving">
-  <header class="chat-header">
-    <app-progressive-blur edge="top" radius="var(--panel-radius, 16px) var(--panel-radius, 16px) 0 0" />
-    <div class="user-info">
-      <div class="skeleton-avatar"></div>
-      <div class="skeleton-text-short"></div>
-    </div>
-  </header>
-
-  <section class="chat-messages">
-    <div class="message incoming">
-      <div class="skeleton-bubble short"></div>
-    </div>
-    <div class="message incoming">
-      <div class="skeleton-bubble medium"></div>
-    </div>
-    <div class="message outgoing">
-      <div class="skeleton-bubble long"></div>
-    </div>
-    <div class="message outgoing">
-      <div class="skeleton-bubble short"></div>
-    </div>
-    <div class="message incoming">
-      <div class="skeleton-bubble long"></div>
-    </div>
-  </section>
-
-  <div class="chat-input-container">
-    <app-progressive-blur edge="bottom" radius="0 0 var(--panel-radius, 16px) var(--panel-radius, 16px)" />
-    <div class="chat-input-area skeleton-input"></div>
-  </div>
+<!-- Loading: one big pixel over the whole chat (on a phone, the whole screen) -->
+<div class="chat-window skeleton-mode" animate.leave="is-leaving" aria-hidden="true">
+  <div class="skeleton-fill"></div>
 </div>
-} 
+}
 @else {
 <div class="chat-window" animate.leave="is-leaving">
   <header class="chat-header">
@@ -56,13 +28,15 @@
         <polyline points="12 19 5 12 12 5"></polyline>
       </svg>
     </button>
-    <!-- Keeps the user-info clear of the back button and the today button, on any width -->
-    <div class="user-info-slot" appPixelReveal>
+    <!-- Keeps the user-info clear of the back button and the today button, on any width. Hidden while the
+         profile card is out: the card draws this pill again, sharp over its glass, and this one would show
+         through the glass -->
+    <div class="user-info-slot" appPixelReveal [class.is-covered]="detailOpen()">
       <!-- Opens the profile card (app-profile-detail), which drops out of it -->
       <div #userInfo class="user-info" [class.is-group]="isGroup()" [class.is-clickable]="!!selectedUser()"
         [attr.role]="selectedUser() ? 'button' : null" [attr.tabindex]="selectedUser() ? 0 : null"
         [attr.aria-label]="selectedUser() ? (isGroup() ? 'Members of ' : 'Profile of ') + headerTitle() : null"
-        [attr.aria-expanded]="selectedUser() ? detailOpen() : null"
+        [attr.aria-expanded]="selectedUser() ? detailOpen() : null" appShortcut="i"
         (click)="openDetail(userInfo)" (keydown.enter)="openDetail(userInfo)"
         (keydown.space)="$event.preventDefault(); openDetail(userInfo)">
         @if (selectedUser()?.members; as members) {
@@ -200,7 +174,7 @@
     </div>
     }
     <div class="chat-input-bar">
-      <app-attach-menu (picked)="onAttach($event)" />
+      <app-attach-menu [raised]="!!scheduleAt()" (picked)="onAttach($event)" />
 
       <div class="chat-input-area" [class.has-text]="hasText()" [class.is-scheduling]="!!scheduleAt()">
         <!-- "Send later": when the next message goes; the button opens the card to change it, × sends at once again -->
@@ -208,7 +182,7 @@
         <app-schedule-chip #scheduleChip animate.leave="is-leaving" [label]="scheduleText()" [expanded]="schedulePickerOpen()"
           (toggled)="schedulePickerOpen.set(!schedulePickerOpen())" (cancelled)="cancelSchedule()" />
         }
-        <input #messageInput type="text"
+        <input #messageInput type="text" enterkeyhint="send"
           [placeholder]="selectedUser() ? 'Write a message...' : 'Select a user from the list'" class="message-input"
           [disabled]="!selectedUser()"
           [style.--text-width.px]="textWidth()"
@@ -222,7 +196,8 @@
           <svg class="schedule-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z" />
-            <path d="M12 7v5l3 2" />
+            <path class="minute-hand" d="M12 7v5" />
+            <path class="hour-hand" d="M12 12l3 2" />
           </svg>
           } @else {
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"

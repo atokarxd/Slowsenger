@@ -1,9 +1,21 @@
 <ul class="stats" aria-label="Summary">
   @for (stat of stats(); track stat.status) {
     <li class="stat" [style.--i]="$index">
-      <app-status-dot [status]="stat.status" />
+      <app-status-dot [status]="stat.status" [style.--status-color]="stat.status === 'accepted' ? openDot() : null" />
       {{ stat.label }}
       <strong>{{ stat.count }}</strong>
     </li>
   }
 </ul>
+
+@if (people().length) {
+  <ul class="people" aria-label="Open, by person">
+    @for (person of people(); track person.id) {
+      <li class="person" [style.--i]="$index">
+        <span class="swatch" [style.background-color]="person.color"></span>
+        {{ person.name }}
+        <strong>{{ person.open }}</strong>
+      </li>
+    }
+  </ul>
+}

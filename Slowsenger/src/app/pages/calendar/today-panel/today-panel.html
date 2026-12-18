@@ -3,6 +3,11 @@
 <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="today-panel-title"
   [attr.inert]="open() ? null : ''">
 
+  <!-- The list scrolls under the header and the footer, blurring more and more toward the drawer's edges,
+       as the day list does under the calendar's day header -->
+  <app-progressive-blur class="top-blur" edge="top" radius="15px 15px 0 0" />
+  <app-progressive-blur class="bottom-blur" edge="bottom" radius="0 0 15px 15px" />
+
   <header class="drawer-header">
     <div>
       <h2 id="today-panel-title">Today</h2>
@@ -18,22 +23,25 @@
   </header>
 
   <div class="drawer-body">
-    <!-- Made once loaded, so it comes in pixelated (PixelReveal), like what replaces the placeholders -->
-    @if (!isLoading() && overdue().length) {
-      <app-commitment-section heading="Overdue" [count]="overdue().length" appPixelReveal
-        note="Still open from earlier days. They can be completed late.">
-        @for (commitment of overdue(); track commitment.id) {
-          <app-commitment-card [commitment]="commitment" showDate />
-        }
+    @if (isLoading()) {
+      <!-- Loading: one big pixel over the whole list; once loaded it fades out over the sections (animate.leave) -->
+      <div class="skeleton-fill" aria-hidden="true" animate.leave="is-leaving"></div>
+    } @else {
+      <!-- Made once loaded, so they come in pixelated (PixelReveal) in the big pixel's place -->
+      @if (overdue().length) {
+        <app-commitment-section heading="Overdue" [count]="overdue().length" appPixelReveal
+          note="Still open from earlier days. They can be completed late.">
+          @for (commitment of overdue(); track commitment.id) {
+            <app-commitment-card [commitment]="commitment" showDate />
+          }
+        </app-commitment-section>
+      }
+
+      <app-commitment-section heading="Due today" [count]="dueToday().length" appPixelReveal [pixelRevealDelay]="60"
+        emptyText="Nothing is due today.">
+        <app-commitment-timeline [commitments]="dueToday()" />
       </app-commitment-section>
     }
-
-    <app-commitment-section heading="Due today" [count]="dueToday().length" [loading]="isLoading()"
-      emptyText="Nothing is due today.">
-      @if (!isLoading()) {
-        <app-commitment-timeline [commitments]="dueToday()" appPixelReveal [pixelRevealDelay]="60" />
-      }
-    </app-commitment-section>
   </div>
 
   <footer class="drawer-footer">

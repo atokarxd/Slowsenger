@@ -5,11 +5,11 @@
 // #f87171,
 
 $status-colors: (
-    proposed: rgba(255, 255, 255, 0.6),
+    proposed: rgb(255 255 255 / 0.6),
     accepted: v.$accent-color,
     overdue: #f87171,
     completed: #34d399,
-    rejected: rgba(255, 255, 255, 0.3),
+    rejected: rgb(255 255 255 / 0.3),
     withdrawn: #fbbf24,
 );
 
@@ -31,6 +31,131 @@ $status-colors: (
     }
 }
 
+// An event on the calendar (a commitment on its day or at its hour), tinted in its colour: an open one's
+// is the person's it is with (--person-color, set inline, see core/commitments/person-colors.ts), the
+// others' that of their status. One still to confirm is only outlined; a closed one (done, rejected,
+// withdrawn) is faded, a dot of its status colour before it. $fill: how strong the tint is.
+@mixin event($fill: 32%) {
+    @include status-color;
+
+    --event-color: var(--person-color, var(--status-color));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--event-color) $fill, v.$primary-color);
+    color: color-mix(in srgb, var(--event-color) 25%, #ffffff);
+
+    &[data-status='proposed'] {
+        background: transparent;
+        outline: 1px dashed rgb(255 255 255 / 0.35);
+        outline-offset: -1px;
+        color: rgb(255 255 255 / 0.85);
+    }
+
+    &[data-status='completed'],
+    &[data-status='rejected'],
+    &[data-status='withdrawn'] {
+        background: transparent;
+        color: rgb(255 255 255 / 0.5);
+
+        &::before {
+            content: '';
+            flex-shrink: 0;
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            margin-right: 5px;
+            border-radius: 50%;
+            background: var(--status-color);
+            vertical-align: middle;
+        }
+    }
+
+    &[data-status='rejected'] {
+        text-decoration: line-through;
+    }
+}
+
+// Hovering a day of the month or a month of the year with the mouse: it lifts a little and its frame
+// and fill brighten, smoothly both ways; pressed, it gives a little. $marked: the one already marked
+// (selected, current), which keeps its own colours. Not on touch screens, where the hover would stay on
+// the last one touched; without the movement for reduced motion.
+//
+// $glow (the days and the months): a faint white light inside it, from where the mouse is, $glow across;
+// the stretch of its frame nearest the mouse lights up too. The element needs appCursorGlow
+// (shared/cursor-glow), which tells it where the mouse is (--glow-x, --glow-y).
+@mixin cell-hover($marked, $glow: null) {
+    transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease,
+        transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+
+    @media (hover: hover) {
+        &:hover:not(#{$marked}) {
+            border-color: rgb(255 255 255 / 0.16);
+            background: rgb(255 255 255 / 0.05);
+        }
+    }
+
+    @if $glow {
+        $at: circle ($glow * 0.5) at var(--glow-x, 50%) var(--glow-y, 50%);
+
+        position: relative;
+        isolation: isolate; // the light over its fill, under its contents
+
+        // The light inside, and a 1px ring just inside the frame (the inside cut out of it), lit near the mouse
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        &::before {
+            background: radial-gradient($at, rgb(255 255 255 / 0.1), transparent);
+        }
+
+        &::after {
+            padding: 1px;
+            background: radial-gradient($at, rgb(255 255 255 / 0.4), transparent);
+            mask:
+                linear-gradient(#000 0 0) content-box exclude,
+                linear-gradient(#000 0 0);
+        }
+
+        @media (hover: hover) {
+            &:hover::before,
+            &:hover::after {
+                opacity: 1;
+            }
+        }
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgb(0 0 0 / 0.3);
+        }
+
+        &:active {
+            transform: scale(0.98);
+            transition-duration: 0.1s;
+        }
+    }
+}
+
+// While the calendar zooms between two levels (calendar.ts, a view transition): the element that grows
+// into the other level's view, or shrinks back into its place in it. $pair: year-month or month-day.
+@mixin zoom-focus($pair) {
+    :host-context([data-morph='#{$pair}']) & {
+        view-transition-name: calendar-zoom;
+    }
+}
+
 // Wide but short, like a phone on its side: weeks stretched to the height would be too flat to
 // tap, so they keep the phone's fixed rows and the page scrolls instead.
 $short-screen: '(min-width: #{v.$bp-tablet}) and (max-height: 539px)';
@@ -49,11 +174,11 @@ $intro-ease: cubic-bezier(0.16, 1, 0.3, 1);
 // Dark grey frosted glass, the same recipe as the date picker panel.
 @mixin glass-panel {
     border-radius: v.$radius-md;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(155deg, rgba(70, 70, 70, 0.42), rgba(24, 24, 24, 0.62));
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: linear-gradient(155deg, rgb(70 70 70 / 0.42), rgb(24 24 24 / 0.62));
     //backdrop-filter: blur(22px) saturate(140%);
     //-webkit-backdrop-filter: blur(22px) saturate(140%);
     box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        0 24px 60px rgb(0 0 0 / 0.45),
+        inset 0 1px 0 rgb(255 255 255 / 0.1);
 }

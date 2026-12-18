@@ -1,4 +1,5 @@
 @use '../../../../styles/variables' as v;
+@use '../../../../shared/icon-motion' as im;
 
 // Pictures keep their own shape, up to the width of a bubble; a file is a bubble of its own
 // (the colours of the text bubbles in chat.scss: incoming in the accent, outgoing in the light colour)
@@ -17,7 +18,7 @@
     max-width: min(240px, 60vw);
     height: auto;
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgb(255 255 255 / 0.06);
     -webkit-user-drag: none;
 }
 
@@ -76,11 +77,11 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgb(255 255 255 / 0.2);
 }
 
 :host(.is-outgoing) .icon {
-    background: rgba(0, 0, 0, 0.08);
+    background: rgb(0 0 0 / 0.08);
 }
 
 .meta {
@@ -100,4 +101,11 @@
 .size {
     font-size: 0.75rem;
     opacity: 0.75;
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+// A file to download looks down and up
+.file {
+    @include im.look;
 }

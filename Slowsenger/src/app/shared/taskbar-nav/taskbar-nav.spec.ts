@@ -1,6 +1,10 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+
+import { AdminDataService } from '../../core/admin/admin-data.service';
+import { SupabaseService } from '../../core/supabase/supabase.service';
 
 import { Taskbar } from '../../pages/dashboard/taskbar/taskbar';
 import { TaskbarNav } from './taskbar-nav';
@@ -26,7 +30,14 @@ describe('TaskbarNav', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Host],
-      providers: [provideRouter([{ path: 'dashboard', component: Page }, { path: 'calendar', component: Page }])],
+      providers: [
+        provideRouter([
+          { path: 'dashboard', component: Page }, { path: 'calendar', component: Page }, { path: 'admin', component: Page },
+        ]),
+        // An administrator: the taskbar has the administration's button too
+        { provide: AdminDataService, useValue: { isAdmin$: of(true) } },
+        { provide: SupabaseService, useValue: { user$: new BehaviorSubject({ id: 'admin' }) } },
+      ],
     }).compileComponents();
     router = TestBed.inject(Router);
     navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -44,6 +55,11 @@ describe('TaskbarNav', () => {
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
+  it('opens the administration from its button', () => {
+    click('.admin-window svg');
+    expect(navigate).toHaveBeenCalledWith(['/admin']);
+  });
+
   it('ignores clicks on the bar itself', () => {
     click('.bubble');
     expect(navigate).not.toHaveBeenCalled();
@@ -59,5 +75,9 @@ describe('TaskbarNav', () => {
     await router.navigateByUrl('/dashboard');
     await fixture.whenStable();
     expect(taskbar().getAttribute('data-page')).toBe('chat');
+
+    await router.navigateByUrl('/admin');
+    await fixture.whenStable();
+    expect(taskbar().getAttribute('data-page')).toBe('admin');
   });
 });

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, NEVER, of, throwError } from 'rxjs';
 
 import { Chat, sendsAt } from './chat';
 import { nextMorning, scheduleLabel } from './send-later/send-later';
@@ -35,6 +35,18 @@ describe('Chat', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows one big pixel over the whole chat while a conversation loads', async () => {
+    // The conversation never arrives: it stays loading
+    vi.spyOn(TestBed.inject(SlowsengerDataService), 'getOrCreateDirectThread').mockReturnValue(NEVER);
+    fixture.componentRef.setInput('selectedUser', { id: 'u2', name: 'Anna', username: 'anna', avatarUrl: '' });
+    await fixture.whenStable();
+
+    const skeleton = fixture.nativeElement.querySelector('.chat-window.skeleton-mode') as HTMLElement;
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+    expect([...skeleton.children].map((child) => child.className)).toEqual(['skeleton-fill']);
+    expect(fixture.nativeElement.querySelector('.chat-header, .chat-messages, .chat-input-container')).toBeNull();
+  });
+
   it('shows the today button only inside a conversation', async () => {
     const todayButton = () => fixture.nativeElement.querySelector('app-today-button');
     expect(todayButton()).toBeNull();
@@ -46,6 +58,24 @@ describe('Chat', () => {
     fixture.componentRef.setInput('selectedUser', null);
     await fixture.whenStable();
     expect(todayButton()).toBeNull();
+  });
+
+  it('hides the header’s user-info while the profile card is out, which draws it again over its glass', async () => {
+    vi.spyOn(TestBed.inject(SlowsengerDataService), 'getOrCreateDirectThread').mockReturnValue(EMPTY);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    fixture.componentRef.setInput('selectedUser', { id: 'u2', name: 'Anna', username: 'anna', avatarUrl: '' });
+    await fixture.whenStable();
+    const slot = () => fixture.nativeElement.querySelector('.user-info-slot') as HTMLElement;
+    expect(slot().classList).not.toContain('is-covered');
+
+    (fixture.nativeElement.querySelector('.user-info') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(component.detailOpen()).toBe(true);
+    expect(slot().classList).toContain('is-covered');
+
+    component.onDetailClosed();
+    await fixture.whenStable();
+    expect(slot().classList).not.toContain('is-covered');
   });
 
   it('closes the today panel when another user is picked, but not for the same user again', async () => {
@@ -387,6 +417,15 @@ describe('Chat', () => {
       expect(chip()?.textContent).toContain(scheduleLabel(nextMorning()));
       expect(chip()?.textContent).toContain('9:00 AM');
       expect(fixture.nativeElement.querySelector('.chat-input-area').classList).toContain('is-scheduling');
+    });
+
+    it('raises the attach menu above the taller pill, and lowers it again once cancelled', async () => {
+      const attach = () => fixture.nativeElement.querySelector('app-attach-menu') as HTMLElement;
+      expect(attach().classList).toContain('is-raised');
+
+      component.cancelSchedule();
+      await fixture.whenStable();
+      expect(attach().classList).not.toContain('is-raised');
     });
 
     it('opens the card from the button, to change the day and time', async () => {

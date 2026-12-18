@@ -4,46 +4,30 @@
 * { cursor: default; }
 
 // Mixin renders the animated slime background
-@include m.slimeBackground(); 
+@include m.slimeBackground;
 
+// At least the screen's height, growing with the card where the screen is shorter (a phone held sideways),
+// with a margin at the sides, as on the login page. Clipped at the sides: the button's bubbles reach out
+// half its width, and on a phone, where the button spans the card, they widened the page.
 .welcome {
     position: absolute;
     z-index: 2;
-    width: 100vw;
-    height: 100vh;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100dvh;
+    padding: 24px 20px;
+    overflow-x: clip;
     align-items: center;
     justify-content: center;
     display: flex;
 
     .card {
-        @include m.authCardBase(url('../../assets/slowsenger.svg')); 
+        @include m.authCardBase(url('../../assets/slowsenger.svg'));
 
         .glitch-title {
             font-size: 6rem;
             margin-bottom: -10px;
-            opacity: 0;
-            animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-        }
-
-        .line {
-            .min-icon {
-                opacity: 0;
-                animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.15s forwards;
-            }
-
-            .outline-1 {
-                transform-origin: right center;
-                transform: scaleX(0);
-                opacity: 0;
-                animation: lineGrow 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
-            }
-
-            .outline-2 {
-                transform-origin: left center;
-                transform: scaleX(0);
-                opacity: 0;
-                animation: lineGrow 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.3s forwards;
-            }
+            @include m.cardIntro;
         }
 
         .error-msg {
@@ -51,49 +35,17 @@
             font-size: 1.2rem;
             color: v.$secondary-color;
             mix-blend-mode: difference;
-            opacity: 0;
-            animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.4s forwards;
+            @include m.cardIntro(0.4s);
         }
 
         .home-btn {
-            @include m.submitBTN(v.$accent-color, v.$secondary-color);
             text-decoration: none;
             display: inline-flex;
             justify-content: center;
-            justify-content: center;
             align-items: center;
             margin-top: 10px;
-            
-            opacity: 0;
-            animation: fadeBlurDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.5s forwards;
+            @include m.cardIntro(0.5s);
+            @include m.submitBTN(v.$accent-color, v.$secondary-color);
         }
-    }
-}
-
-// =========================================================================
-// ==================== ENTRANCE ANIMATION KEYFRAMES =======================
-// =========================================================================
-
-@keyframes fadeBlurDown {
-    0% {
-        opacity: 0;
-        transform: translateY(-20px);
-        filter: blur(10px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-        filter: blur(0);
-    }
-}
-
-@keyframes lineGrow {
-    0% {
-        transform: scaleX(0);
-        opacity: 0;
-    }
-    100% {
-        transform: scaleX(1);
-        opacity: 1;
     }
 }

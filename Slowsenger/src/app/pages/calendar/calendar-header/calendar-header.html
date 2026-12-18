@@ -1,0 +1,35 @@
+<div class="title">
+  @for (key of [titleKey()]; track key) {
+    <div class="title-text" [attr.data-slide]="slide() || null">
+      <h1>{{ title().main }}</h1>
+      @if (title().sub) {
+        <span class="sub">{{ title().sub }}</span>
+      }
+    </div>
+  }
+</div>
+
+<div class="levels" role="group" aria-label="Zoom">
+  @for (option of levels; track option.level) {
+    <button type="button" class="level" [class.is-active]="option.level === level()"
+      [attr.aria-pressed]="option.level === level()" [appShortcut]="option.label.charAt(0)" (click)="levelChosen.emit(option.level)">
+      {{ option.label }}
+    </button>
+  }
+</div>
+
+<div class="nav">
+  <button type="button" class="nav-btn is-previous" [attr.aria-label]="'Previous ' + level()" appShortcut="ArrowLeft" (click)="previousClicked.emit()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+  </button>
+  <button type="button" class="nav-btn is-text" appShortcut="t" (click)="todayClicked.emit()">Today</button>
+  <button type="button" class="nav-btn is-next" [attr.aria-label]="'Next ' + level()" appShortcut="ArrowRight" (click)="nextClicked.emit()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </button>
+</div>

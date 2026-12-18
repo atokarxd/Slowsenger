@@ -16,7 +16,10 @@ describe('Calendar (cards after loading)', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     TestBed.configureTestingModule({
       imports: [Calendar],
-      providers: [provideRouter([]), { provide: CommitmentService, useValue: { commitments: signal([]), load: () => loaded } }],
+      providers: [provideRouter([]), {
+        provide: CommitmentService,
+        useValue: { commitments: signal([]), myId: () => 'me', nameOf: (id: string) => id, load: () => loaded },
+      }],
     });
   });
 
@@ -28,6 +31,22 @@ describe('Calendar (cards after loading)', () => {
     loaded.next([]);
     expect(calendar.isLoading()).toBe(false);
     expect(calendar.revealDelay()).toBe(LIST_RISEN_MS - 300);
+  });
+
+  it('covers the whole day panel with one big pixel until they have loaded', async () => {
+    const fixture = TestBed.createComponent(Calendar);
+    await fixture.whenStable();
+    const panel = fixture.nativeElement.querySelector('.day-panel') as HTMLElement;
+    expect(panel.classList.contains('is-loading')).toBe(true);
+    expect(panel.querySelectorAll('.skeleton-fill').length).toBe(1);
+    expect(panel.querySelector('.skeleton-fill')?.getAttribute('aria-hidden')).toBe('true');
+    // The day list stays under it (hidden), to tell which cards replace the placeholder
+    expect(panel.querySelector('app-commitment-stack')).not.toBeNull();
+
+    loaded.next([]);
+    await fixture.whenStable();
+    expect(panel.classList.contains('is-loading')).toBe(false);
+    expect(panel.querySelector('.skeleton-fill')).toBeNull();
   });
 
   it('lets them sharpen at once when the list is already in sight, or without the intro', () => {
@@ -76,5 +95,64 @@ describe('Calendar', () => {
     expect(component.viewYear()).toBe(2026);
     expect(component.viewMonth()).toBe(0);
     expect(component.selected()).toEqual(new Date(2026, 0, 31));
+  });
+
+  it('pages a year, a month or a day at a time, by the level shown', () => {
+    component.select(new Date(2026, 4, 31));
+    component.page(1);
+    expect([component.viewYear(), component.viewMonth()]).toEqual([2026, 5]);
+
+    component.chooseLevel('year');
+    component.page(1);
+    expect([component.viewYear(), component.viewMonth()]).toEqual([2027, 5]);
+
+    component.chooseLevel('day'); // the selected day is not in June 2027: its 1st is shown
+    expect(component.selected()).toEqual(new Date(2027, 5, 1));
+    component.page(-1);
+    expect(component.selected()).toEqual(new Date(2027, 4, 31));
+    expect([component.viewYear(), component.viewMonth()]).toEqual([2027, 4]);
+  });
+
+  it('zooms in towards the month or the day pointed at, and out level by level', async () => {
+    component.chooseLevel('year');
+    component.zoom({ direction: 'in', anchor: '2026-03' });
+    expect(component.level()).toBe('month');
+    expect([component.viewYear(), component.viewMonth()]).toEqual([2026, 2]);
+
+    // A day shown from the month around it: that day opens, and zooming out shows its month
+    component.zoom({ direction: 'in', anchor: '2026-04-02' });
+    expect(component.level()).toBe('day');
+    expect(component.selected()).toEqual(new Date(2026, 3, 2));
+    component.zoom({ direction: 'in', anchor: null }); // nothing beyond the day
+    expect(component.level()).toBe('day');
+
+    component.zoom({ direction: 'out', anchor: '2026-01' });
+    expect(component.level()).toBe('month');
+    expect(component.viewMonth()).toBe(3);
+    component.zoom({ direction: 'out', anchor: null });
+    component.zoom({ direction: 'out', anchor: null });
+    expect(component.level()).toBe('year');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('app-year-grid .mini-month').length).toBe(12);
+  });
+
+  it('opens a month pressed in the year, and a day double-clicked in the month', async () => {
+    component.chooseLevel('year');
+    component.openMonth(8);
+    expect(component.level()).toBe('month');
+    expect(component.viewMonth()).toBe(8);
+    component.openDay(new Date(2026, 8, 12));
+    expect(component.level()).toBe('day');
+    expect(component.selected()).toEqual(new Date(2026, 8, 12));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('app-day-timeline')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-month-grid')).toBeNull();
+  });
+
+  it('does not turn the page on a scroll in the day, whose hours it scrolls', () => {
+    component['wideScreen'].set(true);
+    expect(component.pagesOnWheel()).toBe(true);
+    component.chooseLevel('day');
+    expect(component.pagesOnWheel()).toBe(false);
   });
 });

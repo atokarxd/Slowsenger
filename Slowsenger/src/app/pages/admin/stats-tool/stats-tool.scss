@@ -1,0 +1,177 @@
+@use '../../../styles/variables' as v;
+@use '../admin-tool' as a;
+@use '../../../shared/motion' as m;
+
+@include m.keyframes;
+
+:host {
+    @include a.tool;
+}
+
+// Where the numbers come: the big pixel fades out at its top while they come in under it
+.body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.loading {
+    @include m.placeholder-leaves;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+// Today's visits by page: ranked bars, one hue, the number at the bar's end
+.bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+
+    &:hover .bar {
+        background-color: color-mix(in srgb, v.$accent-color 80%, white);
+    }
+}
+
+.bar-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.7);
+}
+
+.bar-track {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+// Grows from the left (square there), rounded at its end; the room left for its number is kept
+.bar {
+    flex: none;
+    width: calc((100% - 40px) * var(--share, 0));
+    min-width: 2px;
+    height: 12px;
+    border-radius: 0 4px 4px 0;
+    background-color: v.$accent-color;
+    transform-origin: left;
+    transition: background-color 0.15s;
+}
+
+.bar-value {
+    font-variant-numeric: tabular-nums;
+    color: v.$secondary-color;
+}
+
+.figure {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 600;
+    color: v.$secondary-color;
+
+    span {
+        font-size: 14px;
+        font-weight: 400;
+        color: rgb(255 255 255 / 0.65);
+    }
+}
+
+// The share of the people: the track is a darker step of the same blue
+.meter {
+    height: 8px;
+    margin: 10px 0 0;
+    border-radius: 4px;
+    background-color: color-mix(in srgb, v.$accent-color 22%, v.$primary-color);
+    overflow: hidden;
+}
+
+.meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background-color: v.$accent-color;
+    transform-origin: left;
+}
+
+.figures {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+
+    div {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 2px;
+    }
+
+    dt {
+        font-size: 12px;
+        color: rgb(255 255 255 / 0.6);
+    }
+
+    dd {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        color: v.$secondary-color;
+    }
+}
+
+.table {
+    @include a.table;
+}
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+@include m.moving {
+    // The bars grow out of the left one after the other, the share out of nothing; later ones glide to
+    // their new length. After the pixel reveal has mostly sharpened (about 0.6s).
+    .bar.is-growing {
+        animation: motionGrow 0.7s m.$ease calc(0.35s + var(--i, 0) * 60ms) both;
+    }
+
+    .meter-fill.is-growing {
+        animation: motionGrow 0.9s m.$ease 0.45s both;
+    }
+
+    .bar {
+        transition: background-color 0.15s, width 0.6s m.$ease;
+    }
+
+    .meter-fill {
+        transition: width 0.6s m.$ease;
+    }
+
+    // Switching between the charts and the table
+    :host(:not(.is-revealing)) .view-in {
+        animation: motionRise 0.45s m.$ease both;
+    }
+}
+
+// The line waits for its tile to come out of the pixels
+:host(.is-revealing) app-stat-tile {
+    --draw-delay: 0.35s;
+}

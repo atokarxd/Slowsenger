@@ -1,5 +1,6 @@
 @use '../../../../styles/variables' as v;
 @use '../../../../styles/mixins' as m;
+@use '../../../../shared/icon-motion' as im;
 
 // Rises above the message bar, in its glass (.chat-input-area in chat.scss)
 :host {
@@ -27,9 +28,9 @@ $bottom-blur: 40px; // the footer and a short fade
     // Clips the content to the rounded corners. Not overflow: hidden: inside a rounded overflow clip
     // Chrome ignores the masks of app-progressive-blur's layers, and everything blurs evenly.
     clip-path: inset(0 round 22px);
-    @include m.glassEffect();
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(32, 32, 32, 0.85);
+    @include m.glassEffect;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background-color: rgb(32 32 32 / 0.85);
     color: v.$secondary-color;
     transform-origin: bottom center;
     animation: pickerIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -75,8 +76,7 @@ $search-edge: 4px;
 .glass,
 .rim {
     position: absolute;
-    top: -$search-room;
-    bottom: -$search-room;
+    inset-block: -$search-room;
     left: -$search-edge;
     right: -$search-room;
     pointer-events: none;
@@ -84,15 +84,13 @@ $search-edge: 4px;
 
 // The same glass and rim as the "+" menu and the message pill (.chat-input-area in chat.scss)
 .glass {
-    background-color: rgba(32, 32, 32, 0.7);
-    @include m.glassEffect();
-    -webkit-mask: url(#gif-search-mask);
+    background-color: rgb(32 32 32 / 0.7);
+    @include m.glassEffect;
     mask: url(#gif-search-mask);
 }
 
 .rim {
-    background-color: rgba(255, 255, 255, 0.1);
-    -webkit-mask: url(#gif-search-rim-mask);
+    background-color: rgb(255 255 255 / 0.1);
     mask: url(#gif-search-rim-mask);
     transition: background-color 0.2s ease;
 }
@@ -159,7 +157,7 @@ $search-edge: 4px;
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgb(255 255 255 / 0.72);
     cursor: pointer;
     pointer-events: auto;
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -170,7 +168,7 @@ $search-edge: 4px;
     }
 
     &:hover:not(:disabled) {
-        background-color: rgba(255, 255, 255, 0.08);
+        background-color: rgb(255 255 255 / 0.08);
         color: white;
     }
 
@@ -185,7 +183,7 @@ $search-edge: 4px;
 
     // No GIPHY key: nothing to search
     &:disabled {
-        color: rgba(255, 255, 255, 0.28);
+        color: rgb(255 255 255 / 0.28);
         cursor: not-allowed;
     }
 }
@@ -211,8 +209,13 @@ $search-edge: 4px;
     transform: translateX(-10px);
     transition: opacity 0.14s, transform 0.14s;
 
+    // iOS zooms the page into any field under 16px when it is focused
+    @media (pointer: coarse) {
+        font-size: 16px;
+    }
+
     &::placeholder {
-        color: rgba(255, 255, 255, 0.45);
+        color: rgb(255 255 255 / 0.45);
     }
 
     // In once the shape is nearly out
@@ -252,7 +255,7 @@ $search-edge: 4px;
     overflow-y: auto;
     padding: $top-blur 10px $bottom-blur;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.08);
+    scrollbar-color: rgb(255 255 255 / 0.5) rgb(255 255 255 / 0.08);
     scrollbar-gutter: stable;
 }
 
@@ -270,7 +273,7 @@ $search-edge: 4px;
     overflow: hidden;
     border: none;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgb(255 255 255 / 0.06);
     cursor: pointer;
     break-inside: avoid;
 
@@ -292,7 +295,7 @@ $search-edge: 4px;
     text-align: center;
     font-size: 0.82rem;
     line-height: 1.5;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgb(255 255 255 / 0.6);
 
     code {
         font-size: 0.78rem;
@@ -309,7 +312,7 @@ $search-edge: 4px;
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.4px;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(255 255 255 / 0.5);
 }
 
 // Closing (a click outside, Escape or a picked GIF): sinks back towards the message bar as it fades,
@@ -339,4 +342,10 @@ $search-edge: 4px;
     .field {
         transition: none !important;
     }
+}
+
+// --- The magnifier looks down and up on hover (shared/_icon-motion.scss) ---
+
+.toggle {
+    @include im.look;
 }

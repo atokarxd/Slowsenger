@@ -1,4 +1,5 @@
 @use '../round-button' as rb;
+@use '../../../shared/icon-motion' as im;
 
 :host {
     display: block;
@@ -16,4 +17,11 @@
 // Same size as the chat header's avatar pill
 button {
     @include rb.round-button(44px);
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+// The calendar swings a little, hanging from its rings
+button {
+    @include im.swing(svg, 50% 0%);
 }

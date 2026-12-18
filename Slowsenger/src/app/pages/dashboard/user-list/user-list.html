@@ -1,56 +1,39 @@
 @if (isLoading()) {
-<div class="chat-list-container skeleton-mode">
-  <div class="top-menu">
-    <div class="skeleton-icon"></div>
-    <div class="skeleton-icon"></div>
-    <div class="skeleton-icon"></div>
-  </div>
-  <div class="pinned-section">
-    <div class="skeleton-avatar-lg"></div>
-    <div class="skeleton-avatar-lg"></div>
-  </div>
-  <div class="skeleton-label-section"></div>
-  <div class="user-list">
-    @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
-    <div class="list-item">
-      <div class="item-row">
-        <div class="skeleton-avatar"></div>
-        <div class="skeleton-text"></div>
-      </div>
-    </div>
-    }
-  </div>
+<!-- Loading: one big pixel over the whole panel (on a phone, the whole screen). Once loaded it
+     fades out over the list (animate.leave, see .skeleton-mode.is-leaving in user-list.scss) -->
+<div class="chat-list-container skeleton-mode" aria-hidden="true" animate.leave="is-leaving">
+  <div class="skeleton-fill"></div>
 </div>
 } @else {
 <div class="chat-list-container" [class.is-dragging]="swipingId() !== null">
   <header class="top-menu" [class.search-active]="isSearchActive">
 
     <div class="search-container" #searchBox [class.active]="isSearchActive">
-      <button class="icon-btn search-btn" aria-label="Search" (click)="openSearch($event)">
+      <button class="icon-btn search-btn" aria-label="Search" appShortcut="/" (click)="openSearch($event)">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </button>
-      <input type="text" class="search-input" placeholder="Search..." [class.active]="isSearchActive"
+      <input #searchInput type="text" class="search-input" placeholder="Search..." [class.active]="isSearchActive"
         [value]="searchTerm()" (input)="onSearchInput($event)">
     </div>
 
     <div class="action-icons" [class.hidden]="isSearchActive">
       <!-- A new chat, or with more than one person in To, a new group -->
-      <button class="icon-btn" aria-label="New message" (click)="openNewMessageModal()">
+      <button class="icon-btn" aria-label="New message" appShortcut="n" (click)="openNewMessageModal()">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          <path class="pencil" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
         </svg>
       </button>
 
-      <button class="icon-btn" aria-label="Settings" (click)="openSettings()">
+      <button class="icon-btn" aria-label="Settings" appShortcut="s" (click)="openSettings()">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          <path class="teeth" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
       </button>
     </div>
@@ -122,7 +105,7 @@
       <div class="dropdown-item-row">
         <button class="dropdown-item" [class.active]="activeLabel() === label.id"
           (click)="selectLabelAndClose(label.id)">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+          <svg class="tag" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
             <line x1="7" y1="7" x2="7.01" y2="7"></line>
@@ -172,7 +155,7 @@
 
         <div class="label-swipe-action">
           <button class="action-btn label-tag-btn" aria-label="Add label" (click)="openLabelCard($event, user)">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            <svg class="tag" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
               <line x1="7" y1="7" x2="7.01" y2="7"></line>
@@ -216,11 +199,13 @@
           <button class="action-btn delete-swipe-btn" aria-label="Delete" (click)="requestDelete($event, user.id)">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"></polyline>
+              <g class="lid">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </g>
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
               <path d="M10 11v6"></path>
               <path d="M14 11v6"></path>
-              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
             </svg>
           </button>
         </div>
@@ -243,7 +228,17 @@
 <!-- animate.leave: Angular keeps it until its closing animation (.is-leaving) has played -->
 <div class="new-message-overlay" animate.leave="is-leaving" (click)="closeNewMessageModal()">
   <div class="new-message-card" (click)="$event.stopPropagation()">
-    <h3>Start new conversation</h3>
+    <div class="new-message-header">
+      <h3>Start new conversation</h3>
+      <!-- Phones only (user-list.scss): with the keyboard up, the card leaves little room to tap outside -->
+      <button type="button" class="new-message-close" aria-label="Close" (click)="closeNewMessageModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
     <div class="input-group">
       <label for="new-message-to">To? (Username)</label>
       <!-- The people added so far, then the field for the next one (Enter or a comma adds it) -->
@@ -271,7 +266,7 @@
     <div class="input-group message-group">
       <label>Message</label>
       <div class="input-with-btn">
-        <input #newContentInput type="text" placeholder="Write something..." class="custom-input"
+        <input #newContentInput type="text" enterkeyhint="send" placeholder="Write something..." class="custom-input"
           (keyup.enter)="startNewChat(newUsernameInput, newContentInput.value)">
         <button class="send-btn" [attr.aria-label]="recipients().length > 1 ? 'Start the group' : 'Send'"
           (click)="startNewChat(newUsernameInput, newContentInput.value)" [disabled]="isSending() || lookingUp()">
@@ -376,7 +371,7 @@
         <button class="confirm-label-btn" (click)="confirmLabelAssignment()" [disabled]="!newLabelNameValue.trim()">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
+            <path pathLength="100" d="M4 12l5 5L20 6"></path>
           </svg>
         </button>
       </div>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- The welcome page's "poke" cursor: a flat blue hand pointing right with its index finger, and a white
+       cuff at the wrist beside it. The click point (hotspot) is the fingertip, at 30 12. -->
+  <rect x="1.5" y="14" width="5" height="15" rx="0.6" fill="#f5f2f2"/>
+  <path fill="#6694e0" d="M8.2 27.8 L8.2 14.4 C10 12.6 12.8 10.4 16.6 10 L28.4 10 C29.6 10 30.4 11 30.4 12.1 C30.4 13.2 29.6 14.2 28.4 14.2 L24.8 14.2 L24.8 17.4 L21.9 25.6 Q21.2 27.8 19.6 27.8 Z"/>
+</svg>

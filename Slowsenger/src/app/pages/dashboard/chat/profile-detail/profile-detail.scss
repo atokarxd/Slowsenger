@@ -1,5 +1,9 @@
 @use '../../../../styles/variables' as v;
 @use '../../../../styles/mixins' as m;
+@use '../../../../shared/motion' as motion;
+@use '../../../../shared/icon-motion' as im;
+
+@include motion.keyframes;
 
 // The curves of the "+" menu (attach-menu.scss): pop and rise overshoot, sink pulls back
 $ease-pop: cubic-bezier(0.38, -0.08, 0.14, 1.28);
@@ -47,9 +51,8 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     position: absolute;
     inset: 0;
     border-radius: var(--panel-radius, 16px); // the chat's corners (0 on phones)
-    background: rgba(0, 0, 0, 0.25);
+    background: rgb(0 0 0 / 0.25);
     backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     opacity: 0;
     transition: opacity 0.3s ease 0.2s; // closing: once the drop is on its way back
 
@@ -73,8 +76,7 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
 .glass,
 .rim {
     position: absolute;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     top: calc(var(--oy, 0px) - #{$room});
     height: calc(var(--oh, 0px) + #{$gap} + var(--card-h, 280px) + #{2 * $room});
     pointer-events: none;
@@ -82,15 +84,13 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
 
 // The same glass and rim as the header's user-info and the "+" menu
 .glass {
-    background-color: rgba(32, 32, 32, 0.7);
-    @include m.glassEffect();
-    -webkit-mask: url(#detail-mask);
+    background-color: rgb(32 32 32 / 0.7);
+    @include m.glassEffect;
     mask: url(#detail-mask);
 }
 
 .rim {
-    background-color: rgba(255, 255, 255, 0.1);
-    -webkit-mask: url(#detail-rim-mask);
+    background-color: rgb(255 255 255 / 0.1);
     mask: url(#detail-rim-mask);
 }
 
@@ -162,12 +162,12 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     }
 
     app-group-avatar.avatar {
-        --ring: rgb(32, 32, 32);
+        --ring: rgb(32 32 32);
     }
 
     h3 {
         min-width: 0;
-        margin: 0 0 4px 0;
+        margin: 0 0 4px;
         font-size: 16px;
         color: v.$secondary-color;
         white-space: nowrap;
@@ -191,7 +191,7 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.55);
+        color: rgb(255 255 255 / 0.55);
     }
 }
 
@@ -246,8 +246,8 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background-color: rgb(255 255 255 / 0.08);
     color: v.$secondary-color;
     cursor: pointer;
     transition: background-color 0.2s ease, transform 0.2s ease;
@@ -283,7 +283,7 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
 
 .username {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(255 255 255 / 0.55);
 }
 
 .nickname {
@@ -295,7 +295,7 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
 
     > span {
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgb(255 255 255 / 0.6);
     }
 }
 
@@ -305,21 +305,26 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     box-sizing: border-box;
     padding: 0 12px;
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background-color: rgb(255 255 255 / 0.06);
     color: v.$secondary-color;
     font: inherit;
     font-size: 14px;
     outline: none;
     transition: border-color 0.2s, background-color 0.2s;
 
+    // iOS zooms the page into any field under 16px when it is focused
+    @media (pointer: coarse) {
+        font-size: 16px;
+    }
+
     &::placeholder {
-        color: rgba(255, 255, 255, 0.4);
+        color: rgb(255 255 255 / 0.4);
     }
 
     &:focus {
         border-color: v.$accent-color;
-        background-color: rgba(255, 255, 255, 0.09);
+        background-color: rgb(255 255 255 / 0.09);
     }
 }
 
@@ -363,6 +368,11 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
         height: 32px;
         margin-top: 6px;
         font-size: 13px;
+
+        // iOS zooms the page into any field under 16px when it is focused
+        @media (pointer: coarse) {
+            font-size: 16px;
+        }
     }
 }
 
@@ -375,14 +385,114 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     margin: 14px 0 0;
     font-size: 11px;
     text-align: center;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(255 255 255 / 0.45);
+}
+
+// Reporting, below the nicknames: a quiet link until pressed, then who (in a group) and why. The new one
+// rises in; the card's glass already follows its height (--card-h above), so the height itself jumps.
+.report {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+@include motion.moving {
+    .report-turn.report-in {
+        animation: motionRise 0.35s motion.$ease both;
+    }
+}
+
+.report-open {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.report-closed {
+    display: flex;
+    justify-content: center;
+}
+
+.report-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: v.$radius-pill;
+    background: transparent;
+    color: rgb(255 255 255 / 0.6);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+    @include m.touchTarget;
+
+    &:hover {
+        color: white;
+        background-color: rgb(255 255 255 / 0.06);
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+}
+
+.report-who {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.report-question {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.report-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.report-person {
+    padding: 5px 10px;
+    border-radius: v.$radius-pill;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: transparent;
+    color: rgb(255 255 255 / 0.8);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+
+    &.is-on {
+        border-color: v.$secondary-color;
+        background-color: rgb(255 255 255 / 0.12);
+        color: white;
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+}
+
+.report-note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    color: rgb(255 255 255 / 0.45);
 }
 
 // A group: leaving it, at the foot of the card, in the red of the profile's "Sign out"
 .leave {
     margin-top: 14px;
     padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgb(255 255 255 / 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -412,8 +522,8 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border-color: rgba(239, 68, 68, 0.3);
-    background-color: rgba(239, 68, 68, 0.12);
+    border-color: rgb(239 68 68 / 0.3);
+    background-color: rgb(239 68 68 / 0.12);
     color: #f87171;
 
     svg {
@@ -422,20 +532,20 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     }
 
     &:hover {
-        border-color: rgba(239, 68, 68, 0.55);
-        background-color: rgba(239, 68, 68, 0.24);
+        border-color: rgb(239 68 68 / 0.55);
+        background-color: rgb(239 68 68 / 0.24);
     }
 }
 
 .leave-question {
     margin-right: auto;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgb(255 255 255 / 0.8);
 }
 
 .leave-cancel {
     background-color: transparent;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgb(255 255 255 / 0.7);
 
     &:hover {
         color: white;
@@ -458,4 +568,19 @@ $sink-time: 0.51s; // the drop's way back into the pill (0.45s after 0.06s), whi
     .card {
         transition: none !important;
     }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+.add {
+    @include im.spin;
+}
+
+// The flag swings from the foot of its pole
+.report-btn {
+    @include im.swing(svg, 21% 88%);
+}
+
+.leave-btn {
+    @include im.step(3px 0, '.arrow');
 }

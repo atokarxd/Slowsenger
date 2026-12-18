@@ -22,7 +22,3 @@ h3 {
 .empty {
     @include p.empty;
 }
-
-.skeleton-card {
-    @include p.skeleton;
-}

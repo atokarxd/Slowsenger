@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
+import { AdminDataService } from '../../../../core/admin/admin-data.service';
 import { NicknameService } from '../../../../core/nicknames/nickname.service';
 import { AppUserSummary } from '../../../../core/supabase/supabase.types';
+import { ToastService } from '../../../../core/toast/toast.service';
 import { ProfileDetail } from './profile-detail';
 
 describe('ProfileDetail', () => {
@@ -15,6 +17,8 @@ describe('ProfileDetail', () => {
   let host: HTMLElement;
   let saved: Record<string, string>;
   let save: ReturnType<typeof vi.fn>;
+  let reportIn: ReturnType<typeof vi.fn>;
+  let toast: ReturnType<typeof vi.fn>;
   const closed = vi.fn();
   const startGroup = vi.fn();
   const fields = () => [...host.querySelectorAll<HTMLInputElement>('.nickname-input')];
@@ -25,12 +29,18 @@ describe('ProfileDetail', () => {
 
   const create = async (conversation: AppUserSummary) => {
     save = vi.fn(() => of(undefined));
+    reportIn = vi.fn(() => of(undefined));
+    toast = vi.fn();
     await TestBed.configureTestingModule({
       imports: [ProfileDetail],
-      providers: [{
-        provide: NicknameService,
-        useValue: { myId: signal('me'), of: (_: unknown, id: string) => saved[id] ?? null, save },
-      }],
+      providers: [
+        {
+          provide: NicknameService,
+          useValue: { myId: signal('me'), of: (_: unknown, id: string) => saved[id] ?? null, save },
+        },
+        { provide: AdminDataService, useValue: { reportIn } },
+        { provide: ToastService, useValue: { show: toast } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(ProfileDetail);
     host = fixture.nativeElement;
@@ -134,5 +144,81 @@ describe('ProfileDetail', () => {
     await fixture.whenStable();
     expect(host.classList.contains('is-open')).toBe(false);
     expect(host.querySelector('.card')!.hasAttribute('inert')).toBe(true);
+  });
+
+  describe('reporting', () => {
+    const reason = async (text: string) => {
+      const field = host.querySelector<HTMLTextAreaElement>('app-reason-form textarea')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const send = () => host.querySelector<HTMLButtonElement>('app-reason-form .go')!;
+
+    it('reports the person, saying why', async () => {
+      await create(anna);
+      host.querySelector<HTMLButtonElement>('.report-btn')!.click();
+      await fixture.whenStable();
+      expect(host.querySelector('.report-who')).toBeNull();
+      expect(host.querySelector('.report-note')!.textContent).toContain('the last 10 messages of this chat');
+
+      await reason('short');
+      expect(send().disabled).toBe(true);
+      await reason('She asked for my card details on a link.');
+      send().click();
+      await fixture.whenStable();
+
+      expect(reportIn).toHaveBeenCalledWith(anna, 'anna', 'She asked for my card details on a link.');
+      expect(toast).toHaveBeenCalledWith('Reported. An administrator will look at it.', 'success');
+      expect(host.querySelector('app-reason-form')).toBeNull();
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it('asks who in a group, before it can be sent', async () => {
+      await create(group);
+      host.querySelector<HTMLButtonElement>('.report-btn')!.click();
+      await fixture.whenStable();
+      await reason('Keeps sending the same link to all of us.');
+      expect(send().disabled).toBe(true);
+
+      const people = [...host.querySelectorAll<HTMLButtonElement>('.report-person')];
+      expect(people.map((b) => b.textContent!.trim())).toEqual(['Anna Kovács', 'Lili Szabó']);
+      people[1].click();
+      await fixture.whenStable();
+      expect(people[1].getAttribute('aria-checked')).toBe('true');
+      send().click();
+      await fixture.whenStable();
+      expect(reportIn).toHaveBeenCalledWith(group, 'lili', 'Keeps sending the same link to all of us.');
+    });
+
+    it('keeps the reason when it could not be sent', async () => {
+      await create(anna);
+      reportIn.mockReturnValue(throwError(() => new Error('You can only report someone in a conversation you are both in.')));
+      host.querySelector<HTMLButtonElement>('.report-btn')!.click();
+      await fixture.whenStable();
+      await reason('She asked for my card details on a link.');
+      send().click();
+      await fixture.whenStable();
+
+      expect(toast).toHaveBeenCalledWith('You can only report someone in a conversation you are both in.', 'error');
+      expect(host.querySelector<HTMLTextAreaElement>('app-reason-form textarea')!.value).toBe('She asked for my card details on a link.');
+    });
+
+    it('Escape in the reason leaves the report, not the card; the card opens without it', async () => {
+      await create(anna);
+      host.querySelector<HTMLButtonElement>('.report-btn')!.click();
+      await fixture.whenStable();
+      host.querySelector('app-reason-form textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      expect(host.querySelector('app-reason-form')).toBeNull();
+      expect(closed).not.toHaveBeenCalled();
+
+      host.querySelector<HTMLButtonElement>('.report-btn')!.click();
+      fixture.componentRef.setInput('open', false);
+      await fixture.whenStable();
+      fixture.componentRef.setInput('open', true);
+      await fixture.whenStable();
+      expect(host.querySelector('app-reason-form')).toBeNull();
+    });
   });
 });

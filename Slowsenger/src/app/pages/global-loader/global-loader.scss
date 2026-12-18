@@ -107,3 +107,89 @@ $scale: 0.4;
   // delay 4 250 ms, duration 500 ms  (t: 0.85 → 0.95)
   animation: sub-in 500ms * $scale ease 4250ms * $scale both;
 }
+
+// ─── Leaving: the logo opens onto the page ────────────────────────────────────
+// The logo's chat bubble becomes a window cut out of the loader, showing the page beneath. It first
+// opens inside the logo (as the dots and the words fade), then grows from there until it covers the
+// screen, the logo's outline spreading out and fading as its rim. --logo-x / --logo-y: the logo's
+// centre, set by the component.
+
+// 0 = closed, 1 = the logo's own size; registered so the animation can count it up
+@property --opening {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+// The logo's bubble outline, filled (the same path, closed), at the logo's size
+$window-shape: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='160' viewBox='0 0 48 43'%3E%3Cpath fill='black' d='M21.9851 32.5945C16.2761 32.5945 14.2767 42.4258 13.2537 41.429C11.5746 39.793 13.3657 35.2122 13.5896 31.2857C9.67164 28.9953 1.5 24.4145 1.5 17.216C1.5 8.38153 12.5058 1.1905 23.6642 1.51027C35.0821 1.83748 46.5 6.74551 46.5 17.216C46.5 29.6497 34.0746 32.5945 25.3433 32.5945Z'/%3E%3C/svg%3E";
+
+@keyframes loader-open {
+  from { --opening: 0; }
+  to   { --opening: 42; }
+}
+
+// The outline is gone by the time it is wide enough to sweep across the page
+@keyframes rim-fade {
+  0%, 30% { opacity: 1; }
+  68%     { opacity: 0; }
+  100%    { opacity: 0; }
+}
+
+@keyframes dot-out {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.3); }
+}
+
+@keyframes words-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes loader-fade {
+  to { opacity: 0; }
+}
+
+.loader-overlay.is-leaving {
+  --window-w: calc(180px * var(--opening));
+  --window-h: calc(160px * var(--opening));
+  --window-at: calc(var(--logo-x) - var(--window-w) / 2) calc(var(--logo-y) - var(--window-h) / 2);
+
+  // Everything but the window: the bubble layer cut out of a full layer
+  mask-image: url($window-shape), linear-gradient(#000 0 0);
+  mask-repeat: no-repeat;
+  mask-size: var(--window-w) var(--window-h), 100% 100%;
+  mask-position: var(--window-at), 0 0;
+  mask-composite: exclude;
+  // Slow while the window opens inside the logo, then faster and faster past the screen's edges
+  animation: loader-open 1s cubic-bezier(0.7, 0, 0.84, 0) 0.15s both;
+
+  // The logo grows with the window (never below its own size), its outline as the window's rim
+  .loader-svg {
+    transform: scale(max(1, var(--opening)));
+    transform-origin: center;
+    animation: rim-fade 1s ease-in 0.15s both;
+  }
+
+  .dot {
+    animation: dot-out 0.2s ease-in both;
+  }
+
+  .loader-wordmark,
+  .loader-subline {
+    animation: words-out 0.25s ease-in both;
+  }
+}
+
+// Less motion: the loader simply fades onto the page
+@media (prefers-reduced-motion: reduce) {
+  .loader-overlay.is-leaving {
+    mask-image: none;
+    animation: loader-fade 0.3s ease both;
+
+    .loader-svg {
+      transform: none;
+      animation: none;
+    }
+  }
+}

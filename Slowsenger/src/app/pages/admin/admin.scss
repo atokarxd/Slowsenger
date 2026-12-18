@@ -1,0 +1,307 @@
+@use '../../styles/variables' as v;
+@use '../../shared/motion' as m;
+@use '../../shared/icon-motion' as im;
+
+@include m.keyframes;
+
+// Where the dashboard's chat list and the calendar's day list are: the taskbar stays put when switching
+$panel-width: 320px;
+$taskbar-room: 92px; // the taskbar (50px) 12px above the bottom, and some air
+$tools-space: 150px; // phones: the layout's padding, the heading and the row of tools (133px), and 17px more
+
+:host {
+    position: relative; // for the taskbar
+    display: block;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: #000000;
+    font-family: v.$font-family-chat;
+    color: v.$secondary-color;
+}
+
+// Phones: one column that scrolls as a whole, the tools as a row of chips above the chosen one.
+// From tablet width, as the dashboard: the tools on the left, the chosen one on the right.
+.admin-layout {
+    box-sizing: border-box;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: v.$spacing-sm;
+    padding: v.$spacing-sm;
+    overflow-y: auto;
+
+    @media (width >= v.$bp-tablet) {
+        flex-direction: row;
+        overflow: hidden;
+    }
+}
+
+.tool-panel,
+.tool-main {
+    box-sizing: border-box;
+    border-radius: v.$radius-md;
+    background-color: v.$primary-color;
+}
+
+.tool-panel {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 16px;
+
+    // Phones: lifted out of the page, without its panel: it stays at the top, in front of the blur that the
+    // chosen tool scrolls under (.page-top-blur)
+    @media (width < v.$bp-tablet) {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background-color: transparent;
+    }
+
+    @media (width >= v.$bp-tablet) {
+        width: $panel-width;
+        padding: 22px 16px $taskbar-room;
+        border-right: 1px solid rgb(255 255 255 / 0.1);
+        overflow-y: auto;
+    }
+}
+
+.panel-head {
+    h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 6px 0 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: rgb(255 255 255 / 0.6);
+
+        @media (width < v.$bp-tablet) {
+            display: none;
+        }
+    }
+}
+
+// Phones: chips in a row that scrolls sideways. Wider: a list, each with a line about it.
+.tools {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    @media (width >= v.$bp-tablet) {
+        flex-direction: column;
+        overflow: visible;
+    }
+}
+
+.tool {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: v.$radius-pill;
+    background-color: transparent;
+    color: rgb(255 255 255 / 0.75);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.15s m.$ease;
+
+    @media (width >= v.$bp-tablet) {
+        padding: 10px 12px;
+        border-radius: 12px;
+    }
+
+    &:hover {
+        border-color: rgb(255 255 255 / 0.16);
+        background-color: rgb(255 255 255 / 0.04);
+        color: v.$secondary-color;
+    }
+
+    // Gives way a little under a press
+    @include m.moving {
+        &:active {
+            transform: scale(0.98);
+        }
+    }
+
+    &.is-current {
+        border-color: rgb(255 255 255 / 0.25);
+        background-color: rgb(255 255 255 / 0.08);
+        color: v.$secondary-color;
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$accent-color;
+        outline-offset: 2px;
+    }
+}
+
+.tool-icon {
+    flex: none;
+}
+
+.tool-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.tool-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tool-note {
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.5);
+
+    @media (width < v.$bp-tablet) {
+        display: none;
+    }
+}
+
+// How many alerts nobody has opened yet: the arriving and the leaving badge share one place
+.badge-slot {
+    display: grid;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.badge {
+    grid-area: 1 / 1;
+    min-width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    border-radius: v.$radius-pill;
+    background-color: v.$accent-color;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.tool-main {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding: v.$spacing-sm v.$spacing-sm $taskbar-room;
+
+    @media (width >= v.$bp-tablet) {
+        flex: 1;
+        padding: v.$spacing-md;
+        overflow-y: auto;
+    }
+}
+
+// Phones only: there the whole page scrolls under the tools and the taskbar; wider, the tools are not that
+// long. Both fade into the page's black.
+.page-top-blur,
+.page-bottom-blur {
+    --progressive-blur-color: #000000;
+    border-radius: 0;
+    z-index: 9; // below the tools and the taskbar (10)
+
+    @media (width >= v.$bp-tablet) {
+        display: none;
+    }
+}
+
+// Down to a little past the tools, so they sit well inside the blur, not at its faint end
+.page-top-blur {
+    inset: 0 0 auto;
+    height: $tools-space;
+}
+
+.page-bottom-blur {
+    inset: auto 0 0;
+    height: 100px + v.$spacing-sm;
+}
+
+// Exactly where it is on the dashboard and in the calendar: 12px inside the left panel's corner
+app-taskbar {
+    position: absolute;
+    inset-inline: v.$spacing-sm + 12px;
+    bottom: v.$spacing-sm + 12px;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+
+    @media (width >= v.$bp-tablet) {
+        right: auto;
+        width: $panel-width - 2 * 12px;
+    }
+}
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+@include m.moving {
+    .badge.is-entering {
+        animation: motionPop 0.35s m.$ease both;
+    }
+
+    .badge.is-leaving {
+        animation: motionShrink 0.2s m.$fade-ease both;
+    }
+
+    .tool-main > .tool-in {
+        animation: motionRise 0.45s m.$ease both;
+    }
+}
+
+// The load intro (Admin.intro): the right side rises out of a blur as the calendar's does, the heading
+// and the tools on the left come in one after the other. The left panel itself stays, and the taskbar
+// with it.
+:host(.admin-intro) {
+    .tool-main {
+        animation: panelIn 800ms m.$ease both;
+    }
+
+    .panel-head,
+    .tool {
+        animation: motionRise 600ms m.$ease both;
+    }
+
+    @for $i from 1 through 4 {
+        .tool:nth-child(#{$i}) {
+            animation-delay: 120ms + $i * 70ms;
+        }
+    }
+
+    .tool-main > .tool-in {
+        animation-delay: 250ms;
+    }
+}
+
+@keyframes panelIn {
+    from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.96);
+        filter: blur(12px);
+    }
+}
+
+// --- The icons' small moves on hover (shared/_icon-motion.scss) ---
+
+// Statistics: the bars go up and down, each its own way. Alerts: the sign swings from its top. Log: the lines
+// step on. System: the two servers knock together.
+.tool {
+    // At rest 6, 15 and 9 high (admin.html); the top of the chart is 17
+    @include im.levels(('.bar-1', 13 4 10, 1.1s), ('.bar-2', 7 16 10, 0.95s), ('.bar-3', 4 14 7, 1.2s));
+    @include im.swing('.sign', 50% 0%);
+    @include im.step(2px 0, '.lines');
+    // 4 between the boxes (y 10 to 14), less the 1.8 stroke
+    @include im.knock('.server-upper', '.server-lower', 2.2px);
+}
