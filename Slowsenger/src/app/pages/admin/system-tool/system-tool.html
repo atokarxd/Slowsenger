@@ -37,9 +37,8 @@
           <div><dt>Users</dt><dd><app-rolling-value [value]="status.users" /></dd></div>
           <div><dt>Conversations</dt><dd><app-rolling-value [value]="status.conversations" /></dd></div>
           <div><dt>Messages</dt><dd><app-rolling-value [value]="status.messages" /></dd></div>
-          <div><dt>Stored in this browser</dt><dd><app-rolling-value [value]="status.storageBytes" [text]="storage()" /></dd></div>
+          <div><dt>{{ status.storedIn === 'database' ? 'In the database' : 'Stored in this browser' }}</dt><dd><app-rolling-value [value]="status.storageBytes" [text]="storage()" /></dd></div>
         </dl>
-        <p class="note">Online, the errors of the server functions are listed here too.</p>
       </section>
     </div>
   } @else if (failed()) {

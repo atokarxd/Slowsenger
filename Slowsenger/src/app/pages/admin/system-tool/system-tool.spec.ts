@@ -8,6 +8,7 @@ import { SystemTool } from './system-tool';
 
 const STATUS: SystemStatus = {
   aiKeyExpires: '2026-12-23', aiKeyDaysLeft: 7, users: 10, conversations: 12, messages: 140, storageBytes: 3 * 1024 * 1024,
+  storedIn: 'browser',
 };
 
 describe('SystemTool', () => {
@@ -78,7 +79,11 @@ describe('SystemTool', () => {
     expect(el('.key-state')).toBeNull();
   });
 
-  it('shows how much data there is', () => {
+  it('shows how much data there is, and where it is kept', async () => {
     expect([...fixture.nativeElement.querySelectorAll('dd')].map((e: Element) => e.textContent)).toEqual(['10', '12', '140', '3.0 MB']);
+    expect(fixture.nativeElement.querySelectorAll('dt')[3].textContent).toBe('Stored in this browser');
+    fixture.componentInstance.status.set({ ...STATUS, storedIn: 'database' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('dt')[3].textContent).toBe('In the database');
   });
 });

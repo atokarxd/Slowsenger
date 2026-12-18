@@ -151,7 +151,7 @@ export class AdminDataService {
   }
 
   system(): Observable<SystemStatus> {
-    return this.call<SystemStatus>('admin_system');
+    return this.call<Omit<SystemStatus, 'storedIn'>>('admin_system').pipe(map((status) => ({ ...status, storedIn: 'database' as const })));
   }
 
   /** When the AI key expires ('YYYY-MM-DD'), or null if unknown. */

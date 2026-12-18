@@ -35,7 +35,7 @@ describe('Admin', () => {
               aiConsent: { on: 0, users: 0 }, recognizer: { suggested: 0, accepted: 0, rejected: 0, waiting: 0 },
             }),
             log: () => of([]),
-            system: () => of({ aiKeyExpires: null, aiKeyDaysLeft: null, users: 0, conversations: 0, messages: 0, storageBytes: 0 }),
+            system: () => of({ aiKeyExpires: null, aiKeyDaysLeft: null, users: 0, conversations: 0, messages: 0, storageBytes: 0, storedIn: 'browser' }),
           },
         },
       ],

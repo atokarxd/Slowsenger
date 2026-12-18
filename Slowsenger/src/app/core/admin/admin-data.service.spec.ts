@@ -143,6 +143,11 @@ describe('AdminDataService (online)', () => {
     expect(rpc).toHaveBeenCalledWith('record_visit', { p_page: 'chat' });
   });
 
+  it('tells that online the data is in the database', async () => {
+    answers['admin_system'] = { aiKeyExpires: null, aiKeyDaysLeft: null, users: 5, conversations: 3, messages: 173, storageBytes: 21_000_000 };
+    expect(await firstValueFrom(admin.system())).toEqual(expect.objectContaining({ users: 5, storedIn: 'database' }));
+  });
+
   it('sets the AI key\'s expiry only to a date', async () => {
     await expect(firstValueFrom(admin.setAiKeyExpiry('soon'))).rejects.toThrow('Please give a date.');
     await firstValueFrom(admin.setAiKeyExpiry('2026-12-23'));

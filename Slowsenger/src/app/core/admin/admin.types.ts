@@ -161,8 +161,10 @@ export interface SystemStatus {
   users: number;
   conversations: number;
   messages: number;
-  /** How much of the browser's storage the offline data takes (bytes). */
+  /** How much the data takes (bytes): offline of the browser's storage, online the database. */
   storageBytes: number;
+  /** Where the data is kept. */
+  storedIn: 'browser' | 'database';
 }
 
 export const BAN_DAYS = [1, 7, 30] as const;
